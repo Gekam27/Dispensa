@@ -64,7 +64,9 @@ export function ScanPage() {
   async function manual() {
     photo.current = null
     setHasPhoto(false)
-    const today = new Date().toISOString().slice(0, 10)
+    const now = new Date()
+    // data locale (Oslo), non UTC: dopo mezzanotte toISOString() dava il giorno prima
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
     const receipt = { ...parseReceipt(''), date: today, source: 'manual' as const }
     setPhase({ kind: 'review', state: await reviewFor(receipt, await getData()), lowQuality: false })
   }

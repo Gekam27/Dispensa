@@ -83,6 +83,8 @@ export function supabaseSource(sb: SupabaseClient): DataSource {
       if (!user) throw new Error('Accesso richiesto')
       const path = `${user.id}/${receiptId}.jpg`
       ok(await sb.storage.from('receipts').upload(path, photo, { upsert: true, contentType: photo.type || 'image/jpeg' }))
+      // Senza questo la foto restava orfana nel bucket: né visibile né cancellabile con lo scontrino.
+      ok(await sb.from('receipts').update({ photo_path: path }).eq('id', receiptId))
       return path
     },
 
