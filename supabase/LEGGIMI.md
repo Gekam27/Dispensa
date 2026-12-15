@@ -6,7 +6,7 @@
    **North EU (Stockholm)**. Il piano gratuito basta (si mette in pausa dopo una settimana
    senza uso: basta riaprire l'app/dashboard per risvegliarlo).
 2. **SQL Editor › New query**: incolla ed esegui, in ordine, `migrations/0001_schema_base.sql`
-   poi `migrations/0002_dati_iniziali.sql`, `migrations/0003_prezzi_prodotto.sql` e `migrations/0004_salva_scontrino.sql` (salvataggio scontrino in una sola transazione). Le migrazioni future si aggiungono con il numero
+   poi `migrations/0002_dati_iniziali.sql`, `migrations/0003_prezzi_prodotto.sql` e `migrations/0005_salva_scontrino.sql` (salvataggio scontrino in una sola transazione). Le migrazioni future si aggiungono con il numero
    successivo (0003_…): si eseguono solo quelle nuove.
 3. **Authentication › Users › Add user › Create new user**: la tua email e una password,
    spunta **Auto Confirm User**.
