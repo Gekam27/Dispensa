@@ -58,6 +58,7 @@ function PricesView({ data, chainById, itemById, cheapest, priced }: {
   return (
     <section className="page stack">
       <h1>Prezzi</h1>
+      <Link className="card row" to="/cucina"><span className="grow">🍝 Cosa cucino con i prezzi di questa settimana?</span><span aria-hidden="true">›</span></Link>
       <ShoppingList
         items={priced}
         chains={data.chains.filter((c) => [...data.table.values()].some((row) => row.has(c.id)))}

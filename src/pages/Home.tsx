@@ -41,6 +41,7 @@ function HomeBody({ d, reload }: { d: HomeData; reload: () => void }) {
         <>
           <GhostCard d={d} now={now} />
           <DashView view="oggi" />
+          <Link className="card row" to="/cucina"><span className="grow">🍝 Menu della settimana dai prezzi scesi</span><span aria-hidden="true">›</span></Link>
           <Link className="card row" to="/riepilogo">
             <span className="grow">🧾 <b>La tua settimana</b><span className="muted small"> · lo scontrino da condividere</span></span>
             <span aria-hidden="true">›</span>
