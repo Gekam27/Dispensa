@@ -43,6 +43,10 @@ export function PricesPage() {
   return (
     <section className="page stack">
       <h1>Prezzi</h1>
+      <nav className="row wrap small" aria-label="Controlli prezzi">
+        <Link className="pill" to="/prezzi/vero-sconto">🔍 Vero sconto?</Link>
+        <Link className="pill" to="/domenica">🕰️ Tassa della domenica</Link>
+      </nav>
       <ShoppingList
         items={priced}
         chains={data.chains.filter((c) => [...data.table.values()].some((row) => row.has(c.id)))}

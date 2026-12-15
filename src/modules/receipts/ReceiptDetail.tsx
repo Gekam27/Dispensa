@@ -3,6 +3,7 @@ import { getData, type LineShare } from '../../data'
 import { equalShares, myPart } from '../../domain/flatmates'
 import { formatNOK } from '../../domain/money'
 import { useAsync } from '../../ui/hooks'
+import { CheckoutCheck } from '../savings/CheckoutCheck'
 
 /** #/scontrini/:id — righe dello scontrino; ogni riga si può dividere con i coinquilini. */
 export function ReceiptDetail() {
@@ -35,6 +36,7 @@ export function ReceiptDetail() {
         {new Date(receipt.purchased_at).toLocaleString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}
         {receipt.pant > 0 && <> · pant restituito {formatNOK(receipt.pant)}</>}
       </p>
+      <CheckoutCheck receipt={receipt} lines={lines} />
       {data.flatmates.length === 0 && (
         <p className="muted small">Per dividere una riga con chi vive con te, <Link to="/coinquilini">aggiungi i coinquilini</Link>.</p>
       )}
