@@ -4,6 +4,7 @@ import { getData } from '../../data'
 import { parseReceipt, readWithGemini, reviewFor, scanReceipt, type ReviewState } from './engine'
 import { ReviewScreen } from './ReviewScreen'
 import { saveReview } from './save'
+import { invalidateDashboard } from '../dashboard/useDashboard'
 import { getGeminiKey, setGeminiKey } from './geminiKey'
 import './receipts.css'
 
@@ -72,6 +73,7 @@ export function ScanPage() {
     setPhase({ kind: 'saving' })
     try {
       await saveReview(await getData(), state, photo.current, ocrText.current)
+      invalidateDashboard()
       nav('/scontrini')
     } catch (e) {
       setError(`Salvataggio non riuscito: ${(e as Error).message}`)

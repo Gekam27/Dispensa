@@ -87,7 +87,10 @@ export function ReviewScreen({ initial, lowQuality, canUseGemini, onRetryGemini,
       </div>
 
       {st.blockers.length > 0 && (
-        <ul className="small error blockers">{st.blockers.map((b) => <li key={b}>{b}</li>)}</ul>
+        <div className="small muted" aria-live="polite">
+          Per salvare manca:
+          <ul className="blockers">{st.blockers.map((b) => <li key={b}>{b}</li>)}</ul>
+        </div>
       )}
       {!r.totalMatches && r.printedTotal != null && !r.mismatchAccepted && (
         <button className="btn" onClick={() => setSt(acceptMismatch(st))}>Salva lo stesso con la differenza</button>
