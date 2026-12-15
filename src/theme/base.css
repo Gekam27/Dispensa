@@ -73,3 +73,4 @@ a.card { color: inherit; }
 .pill.on { background: var(--color-primary); color: var(--color-primary-ink); border-color: transparent; }
 .owed { color: var(--color-warn); font-weight: 600; }
 .mini { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.queue { border-color: var(--color-warn); }
