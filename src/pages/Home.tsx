@@ -10,6 +10,7 @@ export function Home() {
       <h1>Dispensa</h1>
       <Link className="btn btn-primary btn-block" to="/scontrini/nuovo">📷 Scansiona uno scontrino</Link>
       <DashView view="oggi" />
+      <Link className="card row" to="/cucina"><span className="grow">🍝 Menu della settimana dai prezzi scesi</span><span aria-hidden="true">›</span></Link>
     </section>
   )
 }
