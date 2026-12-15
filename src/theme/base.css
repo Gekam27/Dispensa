@@ -8,6 +8,7 @@ h1, h2, p { margin: 0; }
 h1 { font-size: 1.6rem; }
 h2 { font-size: 1.1rem; }
 a { color: var(--color-primary); text-decoration: none; }
+p a { text-decoration: underline; text-underline-offset: 2px; } /* link dentro una frase: non solo il colore */
 button, input, select, textarea { font: inherit; color: inherit; }
 :focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; }
 
@@ -31,7 +32,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .hero { display: flex; flex-direction: column; gap: var(--space-2); }
 .big { font-size: var(--text-xl); font-variant-numeric: tabular-nums; }
 .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
-.chip { color: #fff; border-radius: 999px; padding: 2px 10px; font-size: var(--text-sm); font-weight: 600; white-space: nowrap; }
+.chip { color: #fff; display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: var(--text-sm); font-weight: 600; white-space: nowrap; }
 
 .bar { height: 10px; border-radius: 999px; background: var(--color-line); overflow: hidden; }
 .bar > span { display: block; height: 100%; background: var(--color-primary); }
@@ -45,13 +46,17 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .btn-primary { background: var(--color-primary); color: var(--color-primary-ink); border-color: transparent; }
 .btn-block { width: 100%; min-height: 52px; }
-.btn:disabled { opacity: 0.6; }
+.btn:disabled { opacity: 0.6; cursor: default; }
+.btn-danger { background: var(--color-danger); color: #fff; border-color: transparent; }
 
 .field { display: flex; flex-direction: column; gap: 4px; font-size: var(--text-sm); color: var(--color-muted); }
-.field input, .field select {
+.field input, .field select,
+.input, select, input:not([type='checkbox'], [type='radio'], [type='file'], [type='range']) {
   min-height: 44px; padding: 0 var(--space-3); border-radius: 10px; border: 1px solid var(--color-line);
   background: var(--color-bg); color: var(--color-text); font-size: 16px; /* 16px: iOS non zooma */
+  min-width: 0;
 }
+input[type='checkbox'], input[type='radio'] { width: 20px; height: 20px; accent-color: var(--color-primary); }
 .check { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; }
 
 .login { justify-content: center; min-height: 100dvh; padding-bottom: var(--space-5); }
@@ -74,3 +79,4 @@ a.card { color: inherit; }
 .owed { color: var(--color-warn); font-weight: 600; }
 .mini { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .queue { border-color: var(--color-warn); }
+.btn-text { background: none; border: 0; color: var(--color-primary); font-weight: 600; padding: 6px 0; cursor: pointer; min-height: 44px; }

@@ -1,10 +1,8 @@
 import type { AppModule } from '../../app/module'
-import { ReceiptDetail } from './ReceiptDetail'
-import { ReceiptList } from './ReceiptList'
-import { ScanPage } from './ScanPage'
+import { ReceiptDetail, ReceiptList, ScanPage } from './lazy'
 
 // Modulo scontrini: foto → OCR (Tesseract.js) → parser per catena → correzione → salvataggio.
-// Thread "Leggere scontrini con OCR gratuito". Rotta riservata: scontrini/nuovo.
+// La lista è lo storico per mese (dalla dashboard). Rotta riservata: scontrini/nuovo.
 export const receiptsModule: AppModule = {
   id: 'receipts',
   routes: [

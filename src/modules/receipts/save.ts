@@ -43,10 +43,31 @@ export async function saveReview(ds: DataSource, state: ReviewState, photo: Blob
   if (photo) {
     // La foto è utile ma non indispensabile: se il caricamento fallisce lo scontrino resta salvato.
     try {
-      await ds.uploadReceiptPhoto(saved.id, photo)
+      await ds.uploadReceiptPhoto(saved.id, await shrinkPhoto(photo))
     } catch {
       /* offline o bucket non pronto */
     }
   }
   return saved
+}
+
+/**
+ * JPEG da ~1400 px (qualche centinaio di kB invece dei 3-8 MB della fotocamera):
+ * basta per rileggere lo scontrino e il bucket gratuito di Supabase dura molto di più.
+ */
+export async function shrinkPhoto(photo: Blob, maxSide = 1400, quality = 0.75): Promise<Blob> {
+  if (typeof createImageBitmap !== 'function') return photo
+  try {
+    const bmp = await createImageBitmap(photo)
+    const scale = Math.min(1, maxSide / Math.max(bmp.width, bmp.height))
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.round(bmp.width * scale)
+    canvas.height = Math.round(bmp.height * scale)
+    canvas.getContext('2d')!.drawImage(bmp, 0, 0, canvas.width, canvas.height)
+    bmp.close()
+    const out = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/jpeg', quality))
+    return out && out.size < photo.size ? out : photo
+  } catch {
+    return photo
+  }
 }
