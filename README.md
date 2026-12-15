@@ -66,6 +66,21 @@ Regole per chi scrive un modulo:
 - File pesanti caricati al primo uso (es. dati OCR) sotto `public/tesseract/`: sono esclusi
   dalla cache offline.
 
+## Prezzi base (Kassalapp)
+
+- Ogni giorno alle 09:15 UTC `.github/workflows/sync-prezzi.yml` esegue `scripts/sync-prezzi.ts`:
+  per le voci nuove cerca su Kassalapp i prodotti (`search_terms` della voce) e li salva in
+  `products`; poi scarica i prezzi per catena di tutti i prodotti e salva in `prices`
+  (source `api`) il prezzo al kg / l / pz più basso per voce e catena.
+  Si lancia anche a mano da Actions; con "ripesca" rifà la ricerca prodotti per tutte le voci.
+- Un prodotto sbagliato per una voce: segna come `pinned` quelli giusti, e verranno usati solo quelli.
+- Piano Hobby gratuito: 10.000 chiamate/mese, 60/min, solo uso personale. Il sync ne usa ~25 al giorno.
+- **Limite noto:** secondo le FAQ di Kassalapp i prezzi di Rema 1000, Kiwi e Coop non sono
+  aggiornati. I prezzi API più vecchi di 21 giorni sono mostrati come "vecchio"; gli scontrini
+  li sostituiscono sempre.
+- Calcoli in `src/domain/prices/` (prezzo base, prezzo vero con bonus, lista divisa per catena con
+  la soglia "vale la pena il secondo negozio?" da Impostazioni).
+
 ## Regole di dominio
 
 - Catene, non filiali: tutti i Rema sono `rema`.

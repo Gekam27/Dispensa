@@ -1,0 +1,33 @@
+name: Sync prezzi base (Kassalapp)
+
+on:
+  schedule:
+    # Kassalapp aggiorna i prezzi verso le 09:00 (ora norvegese): giriamo alle 09:15 UTC.
+    - cron: '15 9 * * *'
+  workflow_dispatch:
+    inputs:
+      ripesca:
+        description: 'Rifare la ricerca prodotti per tutte le voci'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Sync prezzi
+        run: node --experimental-strip-types --no-warnings scripts/sync-prezzi.ts
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          DISPENSA_USER_ID: ${{ secrets.DISPENSA_USER_ID }}
+          KASSAL_API_KEY: ${{ secrets.KASSAL_API_KEY }}
+          RIPESCA: ${{ inputs.ripesca && '1' || '0' }}
