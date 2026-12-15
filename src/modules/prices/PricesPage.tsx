@@ -80,6 +80,7 @@ function PricesView({ data, chainById, itemById, cheapest, priced }: {
         <Link className="btn" to="/prezzi/impostazioni" aria-label="Impostazioni prezzi">⚙️</Link>
       </div>
       {trippel && <TrippelBanner day={trippel} percent={data.prefs.trippel.percent} />}
+      <Link className="card row" to="/cucina"><span className="grow">🍝 Cosa cucino con i prezzi di questa settimana?</span><span aria-hidden="true">›</span></Link>
       <ShoppingList
         prefs={data.prefs}
         trippel={trippel}
