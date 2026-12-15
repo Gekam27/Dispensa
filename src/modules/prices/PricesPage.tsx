@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { getData, type Chain, type Item } from '../../data'
 import { formatNOK } from '../../domain/money'
 import { buildPriceTable, cheapestByItem } from '../../domain/prices/baseline'
@@ -58,7 +59,7 @@ export function PricesPage() {
             const chain = chainById.get(best.chainId)
             return (
               <li key={item.id} className="row">
-                <span className="grow">{item.name}</span>
+                <Link className="grow" to={`/statistiche/voce/${item.id}`}>{item.name}</Link>
                 <span className="chip" style={{ background: chain?.color }}>{chain?.name ?? best.chainId}</span>
                 <span className="stack" style={{ gap: 0, textAlign: 'right' }}>
                   <strong>{formatNOK(best.realPerUnit)}/{UNIT_LABEL[item.unit]}</strong>
