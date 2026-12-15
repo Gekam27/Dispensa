@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getData, type Chain, type Item } from '../../data'
-import { formatNOK } from '../../domain/money'
+import { chainChip, formatNOK } from '../../domain/money'
 import { buildPriceTable, cheapestByItem } from '../../domain/prices/baseline'
 import { planShopping, type ListEntry } from '../../domain/prices/shoppingPlan'
 import { useAsync } from '../../ui/hooks'
@@ -39,6 +39,21 @@ export function PricesPage() {
   const itemById = new Map(data.items.map((i) => [i.id, i]))
   const cheapest = cheapestByItem(data.table)
   const priced = data.items.filter((i) => cheapest.has(i.id)).sort((a, b) => a.name.localeCompare(b.name, 'it'))
+  return <PricesView data={data} chainById={chainById} itemById={itemById} cheapest={cheapest} priced={priced} />
+}
+
+function PricesView({ data, chainById, itemById, cheapest, priced }: {
+  data: { items: Item[]; chains: Chain[]; table: ReturnType<typeof buildPriceTable>; settings: { second_store_min_saving: number } }
+  chainById: Map<string, Chain>
+  itemById: Map<string, Item>
+  cheapest: ReturnType<typeof cheapestByItem>
+  priced: Item[]
+}) {
+  const [q, setQ] = useState('')
+  const needle = q.trim().toLowerCase()
+  const shown = needle
+    ? priced.filter((i) => i.name.toLowerCase().includes(needle) || i.search_terms.some((t) => t.toLowerCase().includes(needle)))
+    : priced
 
   return (
     <section className="page stack">
@@ -56,14 +71,24 @@ export function PricesPage() {
         <h2>Dove costa meno</h2>
         <p className="muted small">Prezzo vero al kg, al litro o al pezzo, già meno il bonus fedeltà. Lo scontrino vince sempre sul prezzo di Kassalapp.</p>
         {priced.length === 0 && <p className="muted">Ancora nessun prezzo. Arriveranno dagli scontrini e dal sync giornaliero.</p>}
+        {priced.length > 0 && (
+          <input type="search" aria-label="Cerca una voce" placeholder="Cerca… (riso, pollo)" value={q} onChange={(e) => setQ(e.target.value)} />
+        )}
+        {needle && shown.length === 0 && <p className="muted">Nessuna voce con prezzi per “{q.trim()}”.</p>}
         <ul className="list">
-          {priced.map((item) => {
+          {shown.map((item) => {
             const best = cheapest.get(item.id)!
             const chain = chainById.get(best.chainId)
+            const others = [...(data.table.get(item.id)?.values() ?? [])].map((p) => p.realPerUnit)
+            const worst = Math.max(...others)
+            const saving = others.length > 1 && worst > 0 ? Math.round((1 - best.realPerUnit / worst) * 100) : 0
             return (
               <li key={item.id} className="row">
-                <Link className="grow" to={`/statistiche/voce/${item.id}`}>{item.name}</Link>
-                <span className="chip" style={{ background: chain?.color }}>{chain?.name ?? best.chainId}</span>
+                <Link className="grow price-name" to={`/statistiche/voce/${item.id}`}>
+                  {item.name}
+                  {saving >= 5 && <span className="muted small" style={{ display: 'block' }}>−{saving}% sulla più cara</span>}
+                </Link>
+                <span className="chip" style={chainChip(chain?.color)}>{chain?.name ?? best.chainId}</span>
                 <span className="stack" style={{ gap: 0, textAlign: 'right' }}>
                   <strong>{formatNOK(best.realPerUnit)}/{UNIT_LABEL[item.unit]}</strong>
                   <span className="muted small">
@@ -121,14 +146,16 @@ function ShoppingList(props: {
   return (
     <div className="card stack">
       <h2>Lista della spesa</h2>
-      <div className="row">
-        <select className="grow" value={pick} onChange={(e) => setPick(e.target.value)} aria-label="Voce">
+      <form className="stack" style={{ gap: 8 }} onSubmit={(e) => { e.preventDefault(); add() }}>
+        <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label="Voce">
           <option value="">Aggiungi una voce…</option>
           {items.map((i) => <option key={i.id} value={i.id}>{i.name} ({UNIT_LABEL[i.unit]})</option>)}
         </select>
-        <input style={{ width: 64 }} inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} aria-label="Quantità" />
-        <button className="btn" onClick={add} disabled={!pick}>Aggiungi</button>
-      </div>
+        <div className="row">
+          <input className="grow" inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} aria-label={`Quantità${pick && itemById.get(pick) ? ' in ' + UNIT_LABEL[itemById.get(pick)!.unit] : ''}`} />
+          <button className="btn btn-primary" disabled={!pick}>Aggiungi</button>
+        </div>
+      </form>
 
       <details>
         <summary className="muted small">Catene dove vai ({usable.length})</summary>
@@ -147,7 +174,7 @@ function ShoppingList(props: {
             return (
               <div key={s.chainId} className="stack" style={{ gap: 4 }}>
                 <div className="row">
-                  <span className="chip" style={{ background: chain?.color }}>{chain?.name ?? s.chainId}</span>
+                  <span className="chip" style={chainChip(chain?.color)}>{chain?.name ?? s.chainId}</span>
                   <span className="grow" />
                   <strong>{formatNOK(s.subtotal)}</strong>
                 </div>
@@ -156,7 +183,7 @@ function ShoppingList(props: {
                     const item = itemById.get(l.itemId)
                     return (
                       <li key={l.itemId} className="row small">
-                        <button className="btn" style={{ padding: '0 8px' }} aria-label="Togli" onClick={() => update(list.filter((e) => e.itemId !== l.itemId))}>×</button>
+                        <button className="btn" style={{ padding: '0 12px' }} aria-label={`Togli ${item?.name ?? ''} dalla lista`} onClick={() => update(list.filter((e) => e.itemId !== l.itemId))}>×</button>
                         <span className="grow">{item?.name} · {l.qty} {item ? UNIT_LABEL[item.unit] : ''}</span>
                         <span className={l.estimated || l.stale ? 'muted' : ''}>{l.estimated ? '≈ ' : ''}{formatNOK(l.cost)}</span>
                       </li>

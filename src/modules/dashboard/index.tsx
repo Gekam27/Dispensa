@@ -1,16 +1,18 @@
 import type { AppModule } from '../../app/module'
-import { Dashboard } from './Dashboard'
+import { Dashboard } from './lazy'
+import { Navigate } from 'react-router-dom'
 
-// Modulo dashboard: budget, "ti serve", "potevi pagare meno", spesa per settimana/mese/catena/categoria,
-// storico scontrini, dove costa meno e storico prezzi per voce.
+// Modulo dashboard: spesa per settimana/mese/catena/categoria e scheda di ogni voce (storico prezzi).
+// Il riepilogo "oggi" sta in Home, lo storico scontrini nella scheda Scontrini, "dove costa meno" in Prezzi.
 export const dashboardModule: AppModule = {
   id: 'dashboard',
   routes: [
-    { path: 'statistiche', element: <Dashboard view="oggi" /> },
-    { path: 'statistiche/spese', element: <Dashboard view="spese" /> },
-    { path: 'statistiche/storico', element: <Dashboard view="storico" /> },
-    { path: 'statistiche/prezzi', element: <Dashboard view="prezzi" /> },
+    { path: 'statistiche', element: <Dashboard view="spese" /> },
     { path: 'statistiche/voce/:itemId', element: <Dashboard view="voce" /> },
+    // Vecchi indirizzi (segnalibri): portano dove la vista vive adesso.
+    { path: 'statistiche/spese', element: <Navigate to="/statistiche" replace /> },
+    { path: 'statistiche/storico', element: <Navigate to="/scontrini" replace /> },
+    { path: 'statistiche/prezzi', element: <Navigate to="/prezzi" replace /> },
   ],
   tab: { path: 'statistiche', label: 'Statistiche', icon: '📊', order: 40 },
 }
