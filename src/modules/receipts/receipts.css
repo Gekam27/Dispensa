@@ -13,3 +13,6 @@
 .warn-banner { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); border-color: var(--color-warn); }
 .receipt-review .field { min-width: 0; }
 .receipt-review .field input { width: 100%; }
+.share-steps { margin: 0; padding-left: 1.2em; display: grid; gap: var(--space-2); }
+.share-url { display: block; overflow-wrap: anywhere; padding: var(--space-2); border-radius: 8px; background: var(--color-bg); border: 1px solid var(--color-line); font-size: 13px; }
+textarea { width: 100%; font: inherit; font-size: 16px; padding: var(--space-2); border-radius: 10px; border: 1px solid var(--color-line); background: var(--color-bg); color: var(--color-text); }
