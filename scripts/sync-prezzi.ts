@@ -11,8 +11,9 @@
 // Uso locale: node --experimental-strip-types scripts/sync-prezzi.ts
 
 import { KassalClient } from '../src/domain/prices/kassalapp.ts'
-import { apiPricesFromBulk, pickCandidates } from '../src/domain/prices/baseline.ts'
+import { apiPricesFromBulk, pickCandidates, toItemUnit } from '../src/domain/prices/baseline.ts'
 import { isStoreBrand } from '../src/domain/prices/alternatives.ts'
+import { historyRows, relevantPairs, sizeChangeRows } from '../src/domain/savings/syncHistory.ts'
 import type { Chain, Item, Product } from '../src/data/types.ts'
 
 const env = (k: string) => {
@@ -50,9 +51,10 @@ async function main() {
   const items = (await db<Pick<Item, 'id' | 'name' | 'unit' | 'search_terms'>[]>(
     `items?select=id,name,unit,search_terms&archived=is.false&${mine}`,
   )).filter((i) => i.search_terms?.length)
-  let products = await db<Pick<Product, 'id' | 'item_id' | 'ean' | 'pinned'>[]>(
-    `products?select=id,item_id,ean,pinned&ean=not.is.null&${mine}`,
+  let products = await db<Pick<Product, 'id' | 'item_id' | 'ean' | 'pinned' | 'unit_size' | 'unit'>[]>(
+    `products?select=id,item_id,ean,pinned,unit_size,unit&ean=not.is.null&${mine}`,
   )
+  const newProductIds = new Set<string>()
 
   // 1. Ricerca prodotti per le voci che non ne hanno ancora (o per tutte con RIPESCA=1).
   const ripesca = process.env.RIPESCA === '1'
@@ -64,19 +66,21 @@ async function main() {
     for (const term of item.search_terms) results.push(...(await kassal.searchProducts(term)))
     const fresh = pickCandidates(item, results).filter((c) => !knownEans.has(c.ean))
     if (fresh.length) {
-      const created = await db<typeof products>('products?select=id,item_id,ean,pinned', {
+      const created = await db<typeof products>('products?select=id,item_id,ean,pinned,unit_size,unit', {
         method: 'POST',
         prefer: 'return=representation',
         body: JSON.stringify(fresh.map((c) => ({ ...c, user_id: USER_ID, item_id: item.id, is_store_brand: isStoreBrand(c.brand, c.name) }))),
       })
       products = products.concat(created)
+      created.forEach((p) => newProductIds.add(p.id))
       fresh.forEach((c) => knownEans.add(c.ean))
     }
     console.log(`Voce "${item.name}": ${fresh.length} prodotti nuovi.`)
   }
 
-  // 2. Prezzi per catena di tutti i prodotti, in blocchi da 100.
-  const storePrices = await kassal.bulkPrices(products.map((p) => p.ean!).filter(Boolean))
+  // 2. Prezzi per catena di tutti i prodotti, in blocchi da 100, con lo storico di 90 giorni
+  //    (stesse chiamate: prices-bulk lo dà insieme ai prezzi di oggi).
+  const { prices: storePrices, history } = await kassal.bulkPricesWithHistory(products.map((p) => p.ean!).filter(Boolean), 90)
 
   // 3. Prezzo base per voce e catena. Salta quelli già salvati per lo stesso giorno
   //    (per Rema, Kiwi e Coop Kassalapp ripete spesso l'ultimo prezzo noto).
@@ -97,6 +101,35 @@ async function main() {
     })
   }
 
+  // 4. Storico per prodotto ("Vero sconto?" e controllo cassa): solo i giorni in cui il prezzo
+  //    cambia, per i 5 prodotti più convenienti per voce e catena, i fissati e i comprati.
+  const anyHistory = await db<{ day: string }[]>(`product_price_history?select=day&limit=1&${mine}`)
+  const bought = await db<{ product_id: string }[]>(`receipt_lines?select=product_id&product_id=not.is.null&${mine}`)
+  const allowed = relevantPairs(items, products, storePrices, chains, new Set(bought.map((b) => b.product_id)))
+  const histRows = historyRows(history, products, chains, { firstRun: anyHistory.length === 0, fullFor: newProductIds, allowed })
+  for (let i = 0; i < histRows.length; i += 1000) {
+    await db('product_price_history?on_conflict=user_id,product_id,chain_id,day', {
+      method: 'POST',
+      prefer: 'return=minimal,resolution=merge-duplicates',
+      body: JSON.stringify(histRows.slice(i, i + 1000).map((r) => ({ ...r, user_id: USER_ID }))),
+    })
+  }
+  // Oltre 150 giorni non serve più.
+  const cutoff = new Date(Date.now() - 150 * 86_400_000).toISOString().slice(0, 10)
+  await db(`product_price_history?day=lt.${cutoff}&${mine}`, { method: 'DELETE', prefer: 'return=minimal' })
+
+  // 5. Confezioni rimpicciolite: stesso EAN, contenuto diverso da quello salvato.
+  const changes = sizeChangeRows(products, storePrices, history, toItemUnit)
+  for (const c of changes) {
+    await db('size_changes?on_conflict=user_id,product_id,detected_at', {
+      method: 'POST',
+      prefer: 'return=minimal,resolution=ignore-duplicates',
+      body: JSON.stringify({ ...c, user_id: USER_ID }),
+    })
+    await db(`products?id=eq.${c.product_id}&${mine}`, { method: 'PATCH', prefer: 'return=minimal', body: JSON.stringify({ unit_size: c.new_size }) })
+  }
+
+  console.log(`Storico: ${histRows.length} righe. Confezioni cambiate: ${changes.length}.`)
   console.log(`Fatto: ${toInsert.length} prezzi nuovi (${rows.length - toInsert.length} già presenti), ${kassal.calls} chiamate a Kassalapp.`)
 }
 
