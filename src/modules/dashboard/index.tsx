@@ -1,10 +1,16 @@
 import type { AppModule } from '../../app/module'
-import { Placeholder } from '../../ui/Placeholder'
+import { Dashboard } from './Dashboard'
 
-// Modulo dashboard: spesa per settimana/mese/catena/categoria, storico, grafici prezzi.
-// Thread "Costruire dashboard spese e confronto prezzi".
+// Modulo dashboard: budget, "ti serve", "potevi pagare meno", spesa per settimana/mese/catena/categoria,
+// storico scontrini, dove costa meno e storico prezzi per voce.
 export const dashboardModule: AppModule = {
   id: 'dashboard',
-  routes: [{ path: 'statistiche', element: <Placeholder title="Statistiche" text="Spesa per settimana, mese, catena e categoria." /> }],
+  routes: [
+    { path: 'statistiche', element: <Dashboard view="oggi" /> },
+    { path: 'statistiche/spese', element: <Dashboard view="spese" /> },
+    { path: 'statistiche/storico', element: <Dashboard view="storico" /> },
+    { path: 'statistiche/prezzi', element: <Dashboard view="prezzi" /> },
+    { path: 'statistiche/voce/:itemId', element: <Dashboard view="voce" /> },
+  ],
   tab: { path: 'statistiche', label: 'Statistiche', icon: '📊', order: 40 },
 }
