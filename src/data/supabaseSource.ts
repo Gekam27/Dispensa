@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { pricesFromReceipt } from '../domain/receiptPrices'
 import type { DataSource, DateRange } from './source'
-import type { Receipt, ReceiptLine, UserSettings } from './types'
+import { DEFAULT_HOME_STATE, type HomeState, type Receipt, type ReceiptLine, type UserSettings } from './types'
 
 /** Errore Supabase → eccezione; dati → valore. */
 function ok<T>(res: { data: T | null; error: { message: string } | null }): T {
@@ -133,6 +133,15 @@ export function supabaseSource(sb: SupabaseClient): DataSource {
     listLoyalty: async () => (ok(await sb.from('loyalty_settings').select('*')) as never[]).map((l) => nums(l, ['percent'])),
     async saveLoyalty(program, percent) {
       ok(await sb.from('loyalty_settings').upsert({ program, percent }))
+    },
+    async getHomeState() {
+      const row = ok(await sb.from('home_state').select('state').maybeSingle()) as { state: Partial<HomeState> } | null
+      return { ...DEFAULT_HOME_STATE, ...row?.state }
+    },
+    async saveHomeState(patch) {
+      const state = { ...(await this.getHomeState()), ...patch }
+      ok(await sb.from('home_state').upsert({ state, updated_at: new Date().toISOString() }))
+      return state
     },
   }
 }

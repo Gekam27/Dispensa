@@ -1,5 +1,5 @@
 import type {
-  Category, Chain, CurrentPrice, Flatmate, LineShare, Product, Item, ItemMapping, LineSpend, LoyaltySetting, NewRow, Price, Receipt,
+  Category, Chain, CurrentPrice, Flatmate, HomeState, LineShare, Product, Item, ItemMapping, LineSpend, LoyaltySetting, NewRow, Price, Receipt,
   ReceiptLine, UserSettings,
 } from './types'
 
@@ -58,4 +58,8 @@ export interface DataSource {
   saveSettings(s: Partial<Omit<UserSettings, 'user_id' | 'updated_at'>>): Promise<UserSettings>
   listLoyalty(): Promise<LoyaltySetting[]>
   saveLoyalty(program: LoyaltySetting['program'], percent: number): Promise<void>
+
+  /** Stato della Home (Lånekassen, previsioni, modalità esami, sfida): sempre completo, con i valori predefiniti. */
+  getHomeState(): Promise<HomeState>
+  saveHomeState(patch: Partial<HomeState>): Promise<HomeState>
 }

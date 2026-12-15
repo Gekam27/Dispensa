@@ -1,0 +1,36 @@
+/* Home: numero del giorno, sfida, scontrino previsto, fantasma, riepilogo a scontrino. */
+.h-hero { text-align: center; padding: var(--space-5) var(--space-4); }
+.h-num { font-size: 3.4rem; font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.h-num small { font-size: 1.1rem; font-weight: 600; color: var(--color-muted); letter-spacing: 0; }
+.h-num.neg { color: var(--color-danger); }
+.h-sub { margin-top: 6px; }
+.h-today { display: inline-block; margin-top: 10px; padding: 4px 12px; border-radius: 99px; font-size: var(--text-sm); font-weight: 600;
+  background: color-mix(in srgb, var(--color-primary) 14%, transparent); color: var(--color-primary); }
+.h-today.over { background: color-mix(in srgb, var(--color-danger) 14%, transparent); color: var(--color-danger); }
+.h-exam { border-color: var(--color-primary); }
+
+.h-dots { display: flex; gap: 6px; margin: 8px 0; flex-wrap: wrap; }
+.h-dot { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 0.75rem; font-weight: 700;
+  background: var(--color-line); color: var(--color-muted); }
+.h-dot.ok { background: var(--color-primary); color: var(--color-primary-ink); }
+.h-dot.over { background: var(--color-danger); color: #fff; }
+.h-dot.today { outline: 2px solid var(--color-primary); outline-offset: 2px; background: var(--color-surface); color: var(--color-text); }
+
+.h-diff { font-weight: 700; font-variant-numeric: tabular-nums; margin-left: 8px; }
+.h-diff.over { color: var(--color-danger); }
+.h-diff.ok { color: var(--color-primary); }
+.h-fc { padding: 8px 0; }
+
+.h-ghost-bars { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; font-size: var(--text-sm); }
+.h-ghost-bars > span { display: block; padding: 4px 8px; border-radius: 6px; white-space: nowrap; background: color-mix(in srgb, var(--color-text) 12%, transparent); }
+.h-ghost-bars > span.ghost { background: color-mix(in srgb, var(--color-primary) 22%, transparent); }
+
+.h-receipt { background: #fffdf7; color: #1d2420; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 0.85rem;
+  padding: 20px 18px 28px; border-radius: 4px; box-shadow: var(--shadow); border: 1px solid #e6e4dc;
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 16px 100%; }
+.h-receipt-title { text-align: center; font-weight: 700; font-size: 1rem; }
+.h-receipt-c { text-align: center; margin: 4px 0; }
+.h-receipt-row { display: flex; justify-content: space-between; gap: 12px; white-space: pre; }
+.h-receipt-row > span:first-child { overflow: hidden; text-overflow: ellipsis; }
+.h-receipt-row.tot { font-weight: 700; font-size: 1rem; margin: 2px 0; }
+.h-receipt-hr { border-top: 2px dashed #b9b5aa; margin: 8px 0; }
