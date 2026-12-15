@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { getData } from '../../data'
 import { parseReceipt, readWithGemini, reviewFor, scanReceipt, type ReviewState } from './engine'
 import { ReviewScreen } from './ReviewScreen'
@@ -132,6 +132,7 @@ export function ScanPage() {
           <input ref={later} type="file" accept="image/*" capture="environment" hidden onChange={(e) => onLater(e.target.files?.[0])} />
           <button className="btn btn-block" onClick={() => later.current?.click()}>⏳ Scatta ora, leggi dopo</button>
           <button className="btn btn-block" onClick={manual}>Inserisci a mano</button>
+          <Link className="btn btn-block" to="/scontrini/importa">📂 Importa da file (Trumf, Coop, Æ)</Link>
           <p className="muted small">
             La lettura avviene sul telefono: la foto non va a nessun servizio esterno. La prima volta scarica circa 10 MB di dati OCR.
             Consiglio: scontrino steso, tutta la larghezza nella foto, buona luce.

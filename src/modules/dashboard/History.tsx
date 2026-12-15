@@ -55,7 +55,7 @@ export function History({ d, reload }: { d: DashData; reload: () => void }) {
                 <li key={id}>
                   <button className="d-receipt-head" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : id)}>
                     <span><i className="d-dot" style={{ background: d.chainColor(r.chain_id) }} /><b>{d.chainName(r.chain_id)}</b>
-                      <span className="muted small"> · {dateTime(new Date(r.purchased_at))} · {info?.count ?? 0} articoli</span></span>
+                      <span className="muted small"> · {dateTime(new Date(r.purchased_at))} · {info?.count ?? 0} {info?.count === 1 ? 'articolo' : 'articoli'}</span></span>
                     <span className="num">{kr2(info?.spend ?? 0)}</span>
                   </button>
                   {isOpen && <ReceiptLines id={id} d={d} onDeleted={() => { setOpen(null); invalidateDashboard(); reload() }} />}
