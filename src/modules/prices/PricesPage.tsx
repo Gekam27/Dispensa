@@ -5,10 +5,10 @@ import { chainChip, formatNOK } from '../../domain/money'
 import { buildPriceTable, cheapestByItem } from '../../domain/prices/baseline'
 import { planShopping, type ListEntry } from '../../domain/prices/shoppingPlan'
 import { useAsync } from '../../ui/hooks'
+import { readList, writeList } from './shoppingList'
 import { Alternatives } from './Alternatives'
 import './prices.css'
 
-const LIST_KEY = 'dispensa.lista'
 const CHAINS_KEY = 'dispensa.catene-lista'
 const UNIT_LABEL = { kg: 'kg', l: 'l', pz: 'pz' } as const
 
@@ -113,14 +113,14 @@ function ShoppingList(props: {
   minSaving: number
 }) {
   const { items, chains, chainById, itemById, table, minSaving } = props
-  const [list, setList] = useState<ListEntry[]>(() => stored(LIST_KEY, []))
+  const [list, setList] = useState<ListEntry[]>(readList)
   const [chosen, setChosen] = useState<string[]>(() => stored(CHAINS_KEY, chains.map((c) => c.id)))
   const [pick, setPick] = useState('')
   const [qty, setQty] = useState('1')
 
   const update = (next: ListEntry[]) => {
     setList(next)
-    localStorage.setItem(LIST_KEY, JSON.stringify(next))
+    writeList(next)
   }
   const toggleChain = (id: string) => {
     const next = chosen.includes(id) ? chosen.filter((c) => c !== id) : [...chosen, id]

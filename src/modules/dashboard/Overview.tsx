@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { getData } from '../../data'
-import { monthProjection, paidLessAlerts, paidPoints, rhythmHints, spendOverTime } from '../../domain/dashboard'
+import { monthProjection, paidLessAlerts, paidPoints, rhythmHints, spendOverTime, usualQty } from '../../domain/dashboard'
+import { addToList } from '../prices/shoppingList'
 import { BarChart } from './charts/BarChart'
 import { ago, dayShort, kr, monthLong, perUnit } from './format'
 import type { DashData } from './useDashboard'
@@ -17,6 +18,15 @@ export function Overview({ d, reload }: { d: DashData; reload: () => void }) {
   const alerts = paidLessAlerts(paidPoints(d.lines), now).slice(0, 4)
   const hints = rhythmHints(d.lines, now).slice(0, 6)
   const cheapestByItem = cheapestReceiptChain(d)
+  const navigate = useNavigate()
+
+  function hintsToList() {
+    addToList(hints.flatMap((h) => {
+      const it = d.item(h.item_id)
+      return it ? [{ itemId: it.id, qty: usualQty(d.lines, it.id, it.unit) ?? 1 }] : []
+    }))
+    navigate('/prezzi')
+  }
 
   async function saveBudget(v: string) {
     const n = Number(v.replace(',', '.'))
@@ -59,7 +69,10 @@ export function Overview({ d, reload }: { d: DashData; reload: () => void }) {
 
       {hints.length > 0 && (
         <section className="card">
-          <h2>Probabilmente ti serve</h2>
+          <div className="d-row">
+            <h2>Probabilmente ti serve</h2>
+            <button className="d-link" onClick={hintsToList}>🛒 Metti in lista</button>
+          </div>
           <ul className="d-list">
             {hints.map((h) => {
               const it = d.item(h.item_id)

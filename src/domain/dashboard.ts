@@ -111,5 +111,20 @@ export function rhythmHints(lines: Pick<LineSpend, 'item_id' | 'purchased_at'>[]
   return out.sort((a, b) => b.since / b.every - a.since / a.every)
 }
 
+/**
+ * Quanto ne compri di solito (mediana), nell'unità della voce: 0.4 kg di macinato, 2 pz di latte.
+ * Arrotondato a 0,1 per kg/l e all'intero per i pezzi. null se non l'hai mai comprato.
+ */
+export function usualQty(lines: Pick<LineSpend, 'item_id' | 'quantity' | 'unit_size'>[], itemId: string, unit: 'kg' | 'l' | 'pz'): number | null {
+  const amounts = lines
+    .filter((l) => l.item_id === itemId) // v_line_spend non contiene il pant
+    .map((l) => l.quantity * (l.unit_size ?? 1))
+    .filter((a) => a > 0)
+    .sort((a, b) => a - b)
+  if (!amounts.length) return null
+  const m = amounts[Math.floor(amounts.length / 2)]
+  return unit === 'pz' ? Math.max(1, Math.round(m)) : Math.max(0.1, Math.round(m * 10) / 10)
+}
+
 /** Prezzi attuali di una voce, dal più economico. */
 export const cheapestFirst = (prices: CurrentPrice[]) => [...prices].sort((a, b) => a.price_per_unit - b.price_per_unit)

@@ -47,3 +47,13 @@ describe('dashboard', () => {
     expect(hints).toEqual([{ item_id: 'riso', every: 10, since: 14 }])
   })
 })
+
+describe('usualQty', () => {
+  it('mediana nell\'unità della voce, arrotondata', async () => {
+    const { usualQty } = await import('./dashboard')
+    const l = (quantity: number, unit_size: number | null) => ({ item_id: 'm', quantity, unit_size })
+    expect(usualQty([l(1, 0.4), l(2, 0.4), l(1, 0.4)], 'm', 'kg')).toBe(0.4)
+    expect(usualQty([l(2, null), l(3, null), l(2, null)], 'm', 'pz')).toBe(2)
+    expect(usualQty([], 'm', 'kg')).toBeNull()
+  })
+})
