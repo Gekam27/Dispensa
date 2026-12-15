@@ -2,9 +2,10 @@ import { Link } from 'react-router-dom'
 import { formatNOK } from '../../domain/money'
 import { useAsync } from '../../ui/hooks'
 import { getData } from '../../data'
+import { QueueBanner } from './QueueBanner'
 
 export function ReceiptList() {
-  const { data } = useAsync(async () => {
+  const { data, reload } = useAsync(async () => {
     const ds = await getData()
     const [receipts, chains] = await Promise.all([ds.listReceipts(), ds.listChains()])
     return { receipts, chains: new Map(chains.map((c) => [c.id, c])) }
@@ -15,6 +16,7 @@ export function ReceiptList() {
         <h1>Scontrini</h1>
         <Link className="btn btn-primary" to="/scontrini/nuovo">Scansiona</Link>
       </header>
+      <QueueBanner onSent={reload} />
       {data && data.receipts.length === 0 && <p className="muted">Ancora nessuno scontrino.</p>}
       <ul className="list">
         {data?.receipts.map((r) => {
