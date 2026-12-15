@@ -20,10 +20,12 @@ export function ReceiptList() {
         {data?.receipts.map((r) => {
           const chain = data.chains.get(r.chain_id)
           return (
-            <li key={r.id} className="card row">
+            <li key={r.id}>
+              <Link to={`/scontrini/${r.id}`} className="card row receipt-link">
               <span className="chip" style={{ background: chain?.color }}>{chain?.name ?? r.chain_id}</span>
               <span className="grow">{new Date(r.purchased_at).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })}</span>
               <strong>{formatNOK(r.total)}</strong>
+              </Link>
             </li>
           )
         })}

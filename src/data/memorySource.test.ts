@@ -21,3 +21,19 @@ describe('memorySource', () => {
     expect(await ds.findMapping('kiwi', 'KJØTTDEIG 400G')).toBeNull()
   })
 })
+
+describe('memorySource coinquilini', () => {
+  it('quote, flag shared e saldo', async () => {
+    const ds = memorySource()
+    const a = await ds.saveFlatmate({ name: 'Anna' })
+    const r = await ds.saveReceipt({ chain_id: 'kiwi', purchased_at: '2026-12-01T10:00:00Z', total: 60 },
+      [{ raw_name: 'OLJE', item_id: null, product_id: null, quantity: 1, unit_size: null, unit: null, line_total: 60, is_pant: false }])
+    const [line] = (await ds.getReceipt(r.id))!.lines
+    await ds.setLineShares(line.id, [{ flatmate_id: a.id, share: 0.5 }])
+    expect((await ds.getReceipt(r.id))!.lines[0].shared).toBe(true)
+    await ds.settleFlatmate(a.id, '2026-12-02')
+    expect((await ds.listLineShares())[0].settled_at).toBe('2026-12-02')
+    await ds.setLineShares(line.id, [])
+    expect(await ds.listLineShares()).toEqual([])
+  })
+})

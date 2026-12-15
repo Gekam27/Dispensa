@@ -1,4 +1,5 @@
 import type { AppModule } from '../../app/module'
+import { ReceiptDetail } from './ReceiptDetail'
 import { ReceiptList } from './ReceiptList'
 import { ScanPage } from './ScanPage'
 
@@ -9,6 +10,7 @@ export const receiptsModule: AppModule = {
   routes: [
     { path: 'scontrini', element: <ReceiptList /> },
     { path: 'scontrini/nuovo', element: <ScanPage /> },
+    { path: 'scontrini/:id', element: <ReceiptDetail /> },
   ],
   tab: { path: 'scontrini', label: 'Scontrini', icon: '🧾', order: 20 },
 }
