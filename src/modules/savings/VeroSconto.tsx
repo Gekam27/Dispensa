@@ -49,7 +49,7 @@ export function VeroSconto() {
       </p>
       {data.history.length === 0 && (
         <p className="banner">
-          Ancora nessuno storico: arriva col prossimo sync dei prezzi (ogni mattina). Serve la migrazione 0004 in Supabase.
+          Ancora nessuno storico: arriva col prossimo sync dei prezzi (ogni mattina). Serve la migrazione 0005 in Supabase.
         </p>
       )}
       {usedChains.length > 1 && (

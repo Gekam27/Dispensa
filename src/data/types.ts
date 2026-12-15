@@ -170,3 +170,26 @@ export interface CurrentPrice {
 
 /** Righe da inserire: i campi che il database riempie da solo diventano facoltativi. */
 export type NewRow<T> = Omit<T, 'id' | 'user_id' | 'created_at'> & Partial<Pick<T & { id: string }, 'id'>>
+
+/** Previsione "scontrino previsto": quanto pensi di spendere prima di entrare nel negozio. */
+export interface Forecast {
+  id: string
+  created_at: string
+  amount: number
+  chain_id: string | null
+  /** Voci che pensavi di comprare: il resto dello scontrino è "non previsto". */
+  planned_item_ids: string[]
+}
+
+/** Tabella home_state (un documento jsonb per utente): preferenze e stato della Home. */
+export interface HomeState {
+  /** Giorno del mese in cui arriva il Lånekassen (di solito il 15). */
+  payday_day: number
+  forecasts: Forecast[]
+  /** Modalità esami attiva fino a questo giorno compreso (YYYY-MM-DD). */
+  exam_until: string | null
+  /** Sfida di fine mese in corso: obiettivo al giorno fissato all'inizio. */
+  challenge: { start: string; end: string; daily_target: number } | null
+}
+
+export const DEFAULT_HOME_STATE: HomeState = { payday_day: 15, forecasts: [], exam_until: null, challenge: null }

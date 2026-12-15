@@ -115,6 +115,25 @@ export interface TablePrice {
   observedAt: string
   /** Prezzo API più vecchio della soglia (Kassalapp non aggiorna Rema, Kiwi e Coop). */
   stale: boolean
+  /** Bonus totale applicato (fedeltà + bonus di categoria), in %. */
+  bonusPct: number
+}
+
+/** Bonus in più di una catena su una categoria (es. Kiwi Pluss 15% su frutta e verdura). */
+export interface CategoryBonus {
+  chainId: string
+  categoryId: string
+  percent: number
+}
+
+export interface PriceTableOptions {
+  staleAfterDays?: number
+  today?: string
+  /** Sostituisce la % di un programma (es. Trumf al 3% nel giovedì Trippel-Trumf). */
+  loyaltyOverride?: Partial<Record<LoyaltySetting['program'], number>>
+  /** Categoria di ogni voce, serve per i bonus di categoria. */
+  categoryOf?: Map<string, string | null>
+  categoryBonuses?: CategoryBonus[]
 }
 
 /** voce → catena → prezzo. */
@@ -128,14 +147,21 @@ export function buildPriceTable(
   current: Pick<CurrentPrice, 'item_id' | 'chain_id' | 'price_per_unit' | 'source' | 'observed_at'>[],
   chains: Pick<Chain, 'id' | 'loyalty_program'>[],
   loyalty: LoyaltySetting[],
-  opts: { staleAfterDays?: number; today?: string } = {},
+  opts: PriceTableOptions = {},
 ): PriceTable {
   const staleAfter = opts.staleAfterDays ?? 21
   const today = Date.parse(opts.today ?? new Date().toISOString().slice(0, 10))
   const chainById = new Map(chains.map((c) => [c.id, c]))
   const table: PriceTable = new Map()
+  const program = (chainId: string) => chainById.get(chainId)?.loyalty_program
   for (const p of current) {
-    const pct = loyaltyPercent(chainById.get(p.chain_id), loyalty)
+    const prog = program(p.chain_id)
+    const override = prog ? opts.loyaltyOverride?.[prog] : undefined
+    const category = opts.categoryOf?.get(p.item_id)
+    const catBonus = category
+      ? (opts.categoryBonuses ?? []).filter((b) => b.chainId === p.chain_id && b.categoryId === category).reduce((s, b) => s + b.percent, 0)
+      : 0
+    const pct = Math.min(100, (override ?? loyaltyPercent(chainById.get(p.chain_id), loyalty)) + catBonus)
     const ageDays = (today - Date.parse(p.observed_at)) / 86_400_000
     const row = table.get(p.item_id) ?? new Map<string, TablePrice>()
     row.set(p.chain_id, {
@@ -144,6 +170,7 @@ export function buildPriceTable(
       source: p.source,
       observedAt: p.observed_at,
       stale: p.source === 'api' && ageDays > staleAfter,
+      bonusPct: pct,
     })
     table.set(p.item_id, row)
   }

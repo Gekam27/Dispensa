@@ -4,15 +4,19 @@
 
 import type { Item, ItemMapping, Unit } from '../../../data/types'
 import { rawKey } from '../../../domain/normalize'
+import type { Prediction } from './learn'
 
 export interface Suggestion {
   /** Voce esistente; null se va creata (newItem) o non si sa. */
   itemId: string | null
   /** Voce da creare se non c'è ancora (dal dizionario). */
   newItem?: { name: string; category_id: string; unit: Unit }
-  source: 'remembered' | 'learned' | 'keyword' | 'fuzzy' | 'none'
+  /** model = imparata dalle tue correzioni; semantic = per significato (modello nel browser). */
+  source: 'remembered' | 'learned' | 'model' | 'keyword' | 'fuzzy' | 'semantic' | 'none'
   score: number
   needsConfirmation: boolean
+  /** Per 'model': la riga già confermata a cui somiglia. */
+  like?: string
 }
 
 /** Marche e linee private: non dicono cos'è il prodotto. */
@@ -125,6 +129,9 @@ const DICTIONARY: Entry[] = [
   ['Cavo', 'elettronica', 'pz', 'kabel usb'],
 ]
 
+/** Le voci del dizionario, per l'abbinamento per significato. */
+export const dictionaryVoci = () => DICTIONARY.map(([name, category_id, unit, keywords]) => ({ name, category_id, unit, keywords }))
+
 const fold = (w: string) => w.replace(/ø/g, 'o').replace(/æ/g, 'ae').replace(/å/g, 'a')
 const KEYWORDS = DICTIONARY.flatMap(([name, category_id, unit, kws]) => kws.split(' ').map((kw) => ({ kw, f: fold(kw), name, category_id, unit })))
   .sort((a, b) => b.kw.length - a.kw.length)
@@ -181,8 +188,9 @@ const findItemByName = (items: Item[], name: string) => items.find((i) => !i.arc
  * Proposta di voce per una riga.
  * @param remembered l'abbinamento salvato per rawKey(name) (da DataSource.findMapping)
  * @param items le voci dell'utente (search_terms = parole già confermate)
+ * @param learned la previsione del modello che impara dalle correzioni (LineLearner.predict)
  */
-export function suggestItem(name: string, remembered: ItemMapping | null, items: Item[]): Suggestion {
+export function suggestItem(name: string, remembered: ItemMapping | null, items: Item[], learned: Prediction | null = null): Suggestion {
   if (remembered && items.some((i) => i.id === remembered.item_id && !i.archived)) {
     return { itemId: remembered.item_id, source: 'remembered', score: 1, needsConfirmation: false }
   }
@@ -199,6 +207,15 @@ export function suggestItem(name: string, remembered: ItemMapping | null, items:
     }
   }
   if (best && best.s === 1) return { itemId: best.item.id, source: 'learned', score: 0.95, needsConfirmation: false }
+
+  // Modello che impara: tiene conto di tutte le righe confermate, anche abbreviate in modi diversi.
+  const model = learned && items.some((i) => i.id === learned.itemId && !i.archived) ? learned : null
+  const fromModel = (m: Prediction): Suggestion => ({
+    itemId: m.itemId, source: 'model', score: m.score, like: m.nearest,
+    // quasi identica a righe confermate e senza voci concorrenti: non serve chiedere
+    needsConfirmation: !(m.score >= 0.9 && m.margin >= 0.9),
+  })
+  if (model && model.score >= 0.6 && model.margin >= 0.6 && (!best || best.s < 0.75 || model.score >= best.s)) return fromModel(model)
   if (best && best.s >= 0.75) return { itemId: best.item.id, source: 'fuzzy', score: Math.round(best.s * 100) / 100, needsConfirmation: true }
 
   const kw = keywordMatch(words)
@@ -208,6 +225,7 @@ export function suggestItem(name: string, remembered: ItemMapping | null, items:
       ? { itemId: existing.id, source: 'keyword', score: kw.score, needsConfirmation: true }
       : { itemId: null, newItem: { name: kw.name, category_id: kw.category_id, unit: kw.unit }, source: 'keyword', score: kw.score, needsConfirmation: true }
   }
+  if (model && model.score >= 0.35) return fromModel(model)
   if (best && best.s >= 0.5) return { itemId: best.item.id, source: 'fuzzy', score: Math.round(best.s * 100) / 100, needsConfirmation: true }
   return { itemId: null, source: 'none', score: 0, needsConfirmation: true }
 }

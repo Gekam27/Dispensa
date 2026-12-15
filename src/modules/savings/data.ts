@@ -1,4 +1,4 @@
-// Dati di "Vero sconto?", controllo cassa e tassa della domenica: tabelle della migrazione 0004
+// Dati di "Vero sconto?", controllo cassa e tassa della domenica: tabelle della migrazione 0005
 // (product_price_history, size_changes, stores). Con Supabase le legge da lì; in modalità demo
 // inventa uno storico realistico, così le schermate hanno qualcosa da mostrare.
 

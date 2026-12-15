@@ -17,3 +17,18 @@ describe('PricesPage', () => {
     expect(within(card).getByText(/negozio/)).toBeInTheDocument()
   })
 })
+
+describe('Impostazioni prezzi', () => {
+  it('salva il valore del tempo e i bonus sul dispositivo', async () => {
+    localStorage.clear()
+    const { PricePrefsPage } = await import('./PricePrefsPage')
+    const { loadPrefs } = await import('./prefs')
+    render(<MemoryRouter><PricePrefsPage /></MemoryRouter>)
+    const hour = screen.getByLabelText(/un'ora del tuo tempo/i)
+    fireEvent.blur(hour, { target: { value: '150' } })
+    fireEvent.click(screen.getByRole('checkbox', { name: /^Kiwi Pluss: frutta/ }))
+    expect(loadPrefs().hourlyValue).toBe(150)
+    expect(loadPrefs().categoryBonuses.find((b) => b.id === 'kiwi-pluss-fv')?.enabled).toBe(true)
+    expect(await screen.findByLabelText('Minuti Kiwi')).toBeInTheDocument()
+  })
+})

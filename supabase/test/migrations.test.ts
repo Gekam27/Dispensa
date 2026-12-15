@@ -100,7 +100,7 @@ describe('v_product_prices', () => {
   })
 })
 
-describe('storico prodotti, confezioni e negozi (0004)', () => {
+describe('storico prodotti, confezioni e negozi (0005)', () => {
   it('ognuno vede solo i suoi e la chiave evita i doppioni', async () => {
     await as(A, () => db.exec(`
       insert into product_price_history (product_id, chain_id, day, price) select id, 'kiwi', '2026-12-01', 39.9 from products limit 1;
@@ -112,5 +112,18 @@ describe('storico prodotti, confezioni e negozi (0004)', () => {
     const theirs = await as(B, () => db.query<{ n: number }>(`select (select count(*) from product_price_history)::int + (select count(*) from size_changes)::int + (select count(*) from stores)::int as n`))
     expect(mine.rows[0].n).toBe(3)
     expect(theirs.rows[0].n).toBe(0)
+  })
+})
+
+describe('home_state', () => {
+  it('un documento per utente, upsert sulla chiave, privato', async () => {
+    await as(A, () => db.exec(`insert into home_state (state) values ('{"payday_day": 20}')
+      on conflict (user_id) do update set state = excluded.state`))
+    await as(A, () => db.exec(`insert into home_state (state) values ('{"payday_day": 15}')
+      on conflict (user_id) do update set state = excluded.state`))
+    const mine = await as(A, () => db.query<{ state: { payday_day: number } }>('select state from home_state'))
+    expect(mine.rows).toEqual([{ state: { payday_day: 15 } }])
+    const theirs = await as(B, () => db.query('select * from home_state'))
+    expect(theirs.rows).toHaveLength(0)
   })
 })

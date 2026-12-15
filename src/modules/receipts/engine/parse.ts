@@ -47,7 +47,7 @@ export interface ParsedReceipt {
   /** 0..1: sotto QUALITY_THRESHOLD si propone Gemini. */
   quality: number
   warnings: string[]
-  source?: 'tesseract' | 'gemini' | 'manual'
+  source?: 'tesseract' | 'gemini' | 'manual' | 'digital'
 }
 
 export interface OcrLine {

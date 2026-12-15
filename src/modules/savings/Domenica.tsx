@@ -67,7 +67,7 @@ export function Domenica() {
       {data.stores.length === 0 ? (
         <p className="banner">
           Mancano i negozi vicino a casa. Aggiungi i secret DISPENSA_CASA_LAT e DISPENSA_CASA_LNG su GitHub e lancia
-          "Sync negozi e orari" in Actions (serve la migrazione 0004 in Supabase).
+          "Sync negozi e orari" in Actions (serve la migrazione 0005 in Supabase).
         </p>
       ) : list.length === 0 ? (
         <p className="banner">Lista vuota. <Link to="/prezzi">Fai la lista della spesa</Link> e torna qui.</p>

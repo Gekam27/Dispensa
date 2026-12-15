@@ -162,7 +162,7 @@ describe('Orari e feste', () => {
 })
 
 describe('Tassa della domenica', () => {
-  const tp = (realPerUnit: number): TablePrice => ({ pricePerUnit: realPerUnit, realPerUnit, source: 'api', observedAt: '2026-12-10', stale: false })
+  const tp = (realPerUnit: number): TablePrice => ({ pricePerUnit: realPerUnit, realPerUnit, source: 'api', observedAt: '2026-12-10', stale: false, bonusPct: 0 })
   const prices: PriceTable = new Map([
     ['latte', new Map([['rema', tp(20)], ['bunnpris', tp(26)]])],
     ['pasta', new Map([['rema', tp(22)], ['bunnpris', tp(35)]])],

@@ -2,8 +2,9 @@ import { loyaltyPercent, realPrice } from '../domain/money'
 import { pricesFromReceipt } from '../domain/receiptPrices'
 import { CATEGORIES, CHAINS } from './seed'
 import type { DataSource, DateRange } from './source'
+import { DEFAULT_HOME_STATE } from './types'
 import type {
-  CurrentPrice, Flatmate, Item, LineShare, Product, ItemMapping, LineSpend, LoyaltySetting, Price, Receipt, ReceiptLine, UserSettings,
+  CurrentPrice, Flatmate, HomeState, Item, LineShare, Product, ItemMapping, LineSpend, LoyaltySetting, Price, Receipt, ReceiptLine, UserSettings,
 } from './types'
 
 const USER = 'demo-user'
@@ -22,11 +23,12 @@ export interface MemoryState {
   flatmates: Flatmate[]
   shares: LineShare[]
   products: Product[]
+  home: HomeState
 }
 
 export function emptyState(): MemoryState {
   return {
-    items: [], mappings: [], receipts: [], lines: [], prices: [], loyalty: [], flatmates: [], shares: [], products: [],
+    items: [], mappings: [], receipts: [], lines: [], prices: [], loyalty: [], flatmates: [], shares: [], products: [], home: DEFAULT_HOME_STATE,
     settings: { user_id: USER, monthly_budget: null, weekly_budget: null, second_store_min_saving: 30, pant_mode: 'subtract', updated_at: now() },
   }
 }
@@ -164,6 +166,11 @@ export function memorySource(state: MemoryState = emptyState()): DataSource {
     listLoyalty: async () => s.loyalty,
     async saveLoyalty(program, percent) {
       s.loyalty = [...s.loyalty.filter((l) => l.program !== program), { user_id: USER, program, percent }]
+    },
+    getHomeState: async () => s.home,
+    async saveHomeState(patch) {
+      s.home = { ...s.home, ...patch }
+      return s.home
     },
   }
 }
