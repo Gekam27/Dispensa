@@ -1,0 +1,15 @@
+.receipt-review .line { gap: var(--space-2); padding: var(--space-3); }
+.receipt-review .line.doubtful { border-color: var(--color-warn); box-shadow: inset 4px 0 0 var(--color-warn); }
+.receipt-review .line.kind-pant, .receipt-review .line.kind-pant_return { opacity: 0.8; }
+.receipt-review .line.kind-discount .amount { color: var(--color-primary); }
+.receipt-review input.name, .receipt-review input.amount, .receipt-review select {
+  min-height: 40px; padding: 0 var(--space-2); border-radius: 10px; border: 1px solid var(--color-line);
+  background: var(--color-bg); color: var(--color-text); font-size: 16px; min-width: 0;
+}
+.receipt-review input.amount { width: 6.5em; text-align: right; font-variant-numeric: tabular-nums; }
+.receipt-review .btn.icon { min-height: 40px; padding: 0 var(--space-3); }
+.receipt-review .totals strong { font-variant-numeric: tabular-nums; }
+.receipt-review .blockers { margin: 0; padding-left: 1.2em; }
+.warn-banner { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); border-color: var(--color-warn); }
+.receipt-review .field { min-width: 0; }
+.receipt-review .field input { width: 100%; }

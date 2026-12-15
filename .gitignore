@@ -28,3 +28,6 @@ dist-ssr
 /playwright-report/
 /e2e/zz-*
 /dist-sync
+
+# OCR: copiati da node_modules (npm run ocr:assets)
+/public/tesseract/
