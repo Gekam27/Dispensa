@@ -65,12 +65,12 @@ export function supabaseSource(sb: SupabaseClient): DataSource {
       const prices = (input.status ?? 'confirmed') === 'confirmed'
         ? pricesFromReceipt(input, withIds.map((l) => ({ ...l, product_id: l.product_id ?? null, quantity: l.quantity ?? 1, unit_size: l.unit_size ?? null, is_pant: l.is_pant ?? false })))
         : []
-      // Una sola transazione (migrazione 0005): se la rete cade a metà non si perde niente.
+      // Una sola transazione (migrazione 0006): se la rete cade a metà non si perde niente.
       const res = await sb.rpc('save_receipt', { p_receipt: input, p_lines: withIds, p_prices: prices })
       if (!res.error) return nums(res.data as Receipt, RECEIPT_NUMS)
       if (!/save_receipt|PGRST202|function/i.test(res.error.message + ((res.error as { code?: string }).code ?? ''))) throw new Error(res.error.message)
-      // Migrazione 0005 non ancora eseguita: vecchio percorso in più passi.
-      console.warn('save_receipt non trovata: esegui supabase/migrations/0005_salva_scontrino.sql')
+      // Migrazione 0006 non ancora eseguita: vecchio percorso in più passi.
+      console.warn('save_receipt non trovata: esegui supabase/migrations/0006_salva_scontrino.sql')
       const receipt = nums(ok(await sb.from('receipts').upsert(input).select().single()) as Receipt, RECEIPT_NUMS)
       ok(await sb.from('receipt_lines').delete().eq('receipt_id', receipt.id))
       if (withIds.length) ok(await sb.from('receipt_lines').insert(withIds.map((l, i) => ({ ...l, receipt_id: receipt.id, position: i }))))

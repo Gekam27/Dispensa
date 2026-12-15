@@ -1,0 +1,30 @@
+name: Sync negozi e orari (Kassalapp)
+
+on:
+  schedule:
+    # Una volta a settimana, il lunedì alle 05:30 UTC.
+    - cron: '30 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Sync negozi
+        run: node --experimental-strip-types --no-warnings scripts/sync-negozi.ts
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          DISPENSA_USER_ID: ${{ secrets.DISPENSA_USER_ID }}
+          KASSAL_API_KEY: ${{ secrets.KASSAL_API_KEY }}
+          DISPENSA_CASA_LAT: ${{ secrets.DISPENSA_CASA_LAT }}
+          DISPENSA_CASA_LNG: ${{ secrets.DISPENSA_CASA_LNG }}
+          DISPENSA_RAGGIO_KM: ${{ secrets.DISPENSA_RAGGIO_KM }}

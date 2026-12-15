@@ -5,6 +5,7 @@ import { flatmatesModule } from '../modules/flatmates'
 import { homeModule } from '../modules/home'
 import { pricesModule } from '../modules/prices'
 import { receiptsModule } from '../modules/receipts'
+import { savingsModule } from '../modules/savings'
 
 /** Registro dei moduli: per aggiungerne uno, importalo qui. */
-export const MODULES: AppModule[] = [receiptsModule, pricesModule, dashboardModule, flatmatesModule, cucinaModule, homeModule]
+export const MODULES: AppModule[] = [receiptsModule, pricesModule, dashboardModule, flatmatesModule, cucinaModule, homeModule, savingsModule]

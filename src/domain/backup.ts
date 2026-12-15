@@ -6,6 +6,7 @@
 export const BACKUP_TABLES = [
   'items', 'products', 'item_mappings', 'receipts', 'receipt_lines', 'prices',
   'flatmates', 'line_shares', 'user_settings', 'loyalty_settings', 'home_state',
+  'product_price_history', 'size_changes', 'stores',
 ] as const
 export type BackupTable = (typeof BACKUP_TABLES)[number]
 export type BackupTables = Partial<Record<BackupTable, Record<string, unknown>[]>>

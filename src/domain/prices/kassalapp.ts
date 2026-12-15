@@ -97,16 +97,97 @@ export class KassalClient {
 
   /** Prezzi per catena di molti EAN, in blocchi da 100 (il massimo per chiamata). */
   async bulkPrices(eans: string[], days = 30): Promise<KassalStorePrice[]> {
+    return (await this.bulkPricesWithHistory(eans, days)).prices
+  }
+
+  /**
+   * Come bulkPrices, più lo storico giornaliero per catena (minimo del giorno) degli
+   * ultimi `days` giorni (90 al massimo nel piano gratuito). Stesse chiamate.
+   */
+  async bulkPricesWithHistory(eans: string[], days = 90): Promise<{ prices: KassalStorePrice[]; history: KassalHistoryPoint[] }> {
     const unique = [...new Set(eans.filter(Boolean))]
-    const out: KassalStorePrice[] = []
+    const prices: KassalStorePrice[] = []
+    const history: KassalHistoryPoint[] = []
     for (let i = 0; i < unique.length; i += 100) {
       const body = await this.request<{ data?: unknown[] }>('/products/prices-bulk', {
         method: 'POST',
         body: JSON.stringify({ eans: unique.slice(i, i + 100), days, aggregation: 'min' }),
       })
-      for (const entry of body.data ?? []) out.push(...parseBulkEntry(entry))
+      for (const entry of body.data ?? []) {
+        prices.push(...parseBulkEntry(entry))
+        history.push(...parseBulkHistory(entry))
+      }
+    }
+    return { prices, history }
+  }
+
+  /** Negozi fisici entro `km` da un punto, con orari. Pagine da 100. */
+  async physicalStores(lat: number, lng: number, km = 3, maxPages = 3): Promise<KassalPhysicalStore[]> {
+    const out: KassalPhysicalStore[] = []
+    for (let page = 1; page <= maxPages; page++) {
+      const q = new URLSearchParams({ lat: String(lat), lng: String(lng), km: String(km), size: '100', page: String(page) })
+      const body = await this.request<{ data?: unknown[]; meta?: { last_page?: number } }>(`/physical-stores?${q}`)
+      for (const s of body.data ?? []) {
+        const st = parsePhysicalStore(s)
+        if (st) out.push(st)
+      }
+      if (!body.meta?.last_page || page >= body.meta.last_page) break
     }
     return out
+  }
+}
+
+/** Un giorno dello storico prezzi di un EAN in una catena. */
+export interface KassalHistoryPoint {
+  ean: string
+  storeCode: string
+  day: string
+  price: number
+}
+
+/** Legge price_history di una voce di prices-bulk ({ price, date, store }). */
+export function parseBulkHistory(raw: unknown): KassalHistoryPoint[] {
+  const e = raw as Loose | null
+  if (!e?.ean || !Array.isArray(e.price_history)) return []
+  const out: KassalHistoryPoint[] = []
+  for (const h of e.price_history as Loose[]) {
+    const store = h?.store
+    const code = typeof store === 'string' ? store : (store?.code ?? h?.store_code)
+    const price = num(h?.price)
+    if (!code || price == null || price <= 0 || !h?.date) continue
+    out.push({ ean: String(e.ean), storeCode: String(code), day: String(h.date).slice(0, 10), price })
+  }
+  return out
+}
+
+export interface KassalPhysicalStore {
+  id: string
+  group: string | null
+  name: string
+  address: string | null
+  lat: number | null
+  lng: number | null
+  openingHours: Record<string, string | null>
+}
+
+/** Negozio da /physical-stores. Gli orari arrivano come openingHours: { monday: "07:00-23:00", sunday: null }. */
+export function parsePhysicalStore(raw: unknown): KassalPhysicalStore | null {
+  const s = raw as Loose | null
+  if (!s?.id || !s?.name) return null
+  const hoursRaw: Loose = s.openingHours ?? s.opening_hours ?? {}
+  const openingHours: Record<string, string | null> = {}
+  for (const d of ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']) {
+    const v = hoursRaw?.[d]
+    openingHours[d] = typeof v === 'string' && v.trim() ? v.trim() : null
+  }
+  return {
+    id: String(s.id),
+    group: s.group ? String(s.group) : null,
+    name: String(s.name),
+    address: s.address ? String(s.address) : null,
+    lat: num(s.position?.lat ?? s.lat),
+    lng: num(s.position?.lng ?? s.lng),
+    openingHours,
   }
 }
 

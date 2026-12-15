@@ -139,6 +139,21 @@ describe('save_receipt', () => {
   })
 })
 
+describe('storico prodotti, confezioni e negozi (0005)', () => {
+  it('ognuno vede solo i suoi e la chiave evita i doppioni', async () => {
+    await as(A, () => db.exec(`
+      insert into product_price_history (product_id, chain_id, day, price) select id, 'kiwi', '2026-12-01', 39.9 from products limit 1;
+      insert into size_changes (product_id, old_size, new_size, unit) select id, 0.5, 0.45, 'kg' from products limit 1;
+      insert into stores (id, chain_id, name, opening_hours) values ('42', 'bunnpris', 'Bunnpris Torggata', '{"sunday": "10:00-21:00"}');`))
+    await expect(as(A, () => db.exec(`insert into product_price_history (product_id, chain_id, day, price)
+      select id, 'kiwi', '2026-12-01', 35 from products limit 1`))).rejects.toThrow()
+    const mine = await as(A, () => db.query<{ n: number }>(`select (select count(*) from product_price_history)::int + (select count(*) from size_changes)::int + (select count(*) from stores)::int as n`))
+    const theirs = await as(B, () => db.query<{ n: number }>(`select (select count(*) from product_price_history)::int + (select count(*) from size_changes)::int + (select count(*) from stores)::int as n`))
+    expect(mine.rows[0].n).toBe(3)
+    expect(theirs.rows[0].n).toBe(0)
+  })
+})
+
 describe('home_state', () => {
   it('un documento per utente, upsert sulla chiave, privato', async () => {
     await as(A, () => db.exec(`insert into home_state (state) values ('{"payday_day": 20}')

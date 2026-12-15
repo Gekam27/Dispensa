@@ -5,9 +5,10 @@
 1. Su <https://supabase.com> crea un progetto, regione **Central EU (Frankfurt)** o
    **North EU (Stockholm)**. Il piano gratuito basta (si mette in pausa dopo una settimana
    senza uso: basta riaprire l'app/dashboard per risvegliarlo).
-2. **SQL Editor › New query**: incolla ed esegui, in ordine, `migrations/0001_schema_base.sql`
-   poi `migrations/0002_dati_iniziali.sql`, `migrations/0003_prezzi_prodotto.sql` e `migrations/0005_salva_scontrino.sql` (salvataggio scontrino in una sola transazione). Le migrazioni future si aggiungono con il numero
-   successivo (0003_…): si eseguono solo quelle nuove.
+2. **SQL Editor › New query**: incolla ed esegui, in ordine, tutti i file di `migrations/`
+   (`0001_schema_base.sql`, `0002_dati_iniziali.sql`, … fino all'ultimo, oggi `0006_salva_scontrino.sql`,
+   che salva ogni scontrino in una sola transazione). Le migrazioni future hanno il numero
+   successivo: si eseguono solo quelle nuove.
 3. **Authentication › Users › Add user › Create new user**: la tua email e una password,
    spunta **Auto Confirm User**.
 4. **Authentication › Sign In / Providers**: disattiva **Allow new users to sign up**.
