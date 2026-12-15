@@ -2,10 +2,13 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getData, type Chain, type Item } from '../../data'
 import { chainChip, formatNOK } from '../../domain/money'
-import { buildPriceTable, cheapestByItem } from '../../domain/prices/baseline'
-import { planShopping, type ListEntry } from '../../domain/prices/shoppingPlan'
+import { buildPriceTable, cheapestByItem, type PriceTable } from '../../domain/prices/baseline'
+import { activeBonuses, isoWeek, remindersFor } from '../../domain/prices/offers'
+import { planShopping, type ListEntry, type PlanResult } from '../../domain/prices/shoppingPlan'
+import { localISODate, nextTrippelDay, trippelAdvice, type TrippelDay } from '../../domain/prices/trippelTrumf'
 import { useAsync } from '../../ui/hooks'
 import { Alternatives } from './Alternatives'
+import { loadPrefs, REMINDERS, savePrefs, type PricePrefs } from './prefs'
 import './prices.css'
 
 const LIST_KEY = 'dispensa.lista'
@@ -22,6 +25,8 @@ function stored<T>(key: string, fallback: T): T {
 }
 
 const shortDate = (iso: string) => new Date(iso).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })
+const longDate = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })
+const TRUMF_CHAINS = new Set(['kiwi', 'meny', 'spar', 'joker'])
 
 export function PricesPage() {
   const { data, error } = useAsync(async () => {
@@ -29,7 +34,18 @@ export function PricesPage() {
     const [items, chains, current, loyalty, settings] = await Promise.all([
       ds.listItems(), ds.listChains(), ds.listCurrentPrices(), ds.listLoyalty(), ds.getSettings(),
     ])
-    return { items: items.filter((i) => !i.archived), chains, table: buildPriceTable(current, chains, loyalty), settings }
+    const prefs = loadPrefs()
+    const live = items.filter((i) => !i.archived)
+    const opts = { categoryOf: new Map(live.map((i) => [i.id, i.category_id])), categoryBonuses: activeBonuses(prefs.categoryBonuses) }
+    return {
+      items: live,
+      chains,
+      settings,
+      prefs,
+      table: buildPriceTable(current, chains, loyalty, opts),
+      // Stessi prezzi col bonus Trumf dei giorni Trippel: per dire quanto si risparmia aspettando.
+      trippelTable: buildPriceTable(current, chains, loyalty, { ...opts, loyaltyOverride: { trumf: prefs.trippel.percent } }),
+    }
   }, [])
 
   if (error) return <section className="page"><h1>Prezzi</h1><p className="error">{error.message}</p></section>
@@ -43,7 +59,7 @@ export function PricesPage() {
 }
 
 function PricesView({ data, chainById, itemById, cheapest, priced }: {
-  data: { items: Item[]; chains: Chain[]; table: ReturnType<typeof buildPriceTable>; settings: { second_store_min_saving: number } }
+  data: { items: Item[]; chains: Chain[]; table: PriceTable; trippelTable: PriceTable; prefs: PricePrefs; settings: { second_store_min_saving: number } }
   chainById: Map<string, Chain>
   itemById: Map<string, Item>
   cheapest: ReturnType<typeof cheapestByItem>
@@ -54,12 +70,22 @@ function PricesView({ data, chainById, itemById, cheapest, priced }: {
   const shown = needle
     ? priced.filter((i) => i.name.toLowerCase().includes(needle) || i.search_terms.some((t) => t.toLowerCase().includes(needle)))
     : priced
+  const today = localISODate()
+  const trippel = nextTrippelDay(today, { ...data.prefs.trippel })
 
   return (
     <section className="page stack">
-      <h1>Prezzi</h1>
+      <div className="row">
+        <h1 className="grow">Prezzi</h1>
+        <Link className="btn" to="/prezzi/impostazioni" aria-label="Impostazioni prezzi">⚙️</Link>
+      </div>
+      {trippel && <TrippelBanner day={trippel} percent={data.prefs.trippel.percent} />}
       <Link className="card row" to="/cucina"><span className="grow">🍝 Cosa cucino con i prezzi di questa settimana?</span><span aria-hidden="true">›</span></Link>
       <ShoppingList
+        prefs={data.prefs}
+        trippel={trippel}
+        trippelTable={data.trippelTable}
+        today={today}
         items={priced}
         chains={data.chains.filter((c) => [...data.table.values()].some((row) => row.has(c.id)))}
         chainById={chainById}
@@ -105,15 +131,35 @@ function PricesView({ data, chainById, itemById, cheapest, priced }: {
   )
 }
 
+function TrippelBanner({ day, percent }: { day: TrippelDay; percent: number }) {
+  const when = day.daysAway === 0 ? 'Oggi' : day.daysAway === 1 ? 'Domani' : `Fra ${day.daysAway} giorni`
+  return (
+    <div className={`card row trippel${day.daysAway === 0 ? ' today' : ''}`} role="status">
+      <span aria-hidden="true" style={{ fontSize: '1.5rem' }}>🟢</span>
+      <span className="grow stack" style={{ gap: 0 }}>
+        <strong>{when}: Trippel-Trumf al {percent}%</strong>
+        <span className="muted small">
+          {longDate(day.date)} · Kiwi, Meny, Spar, Joker · {day.confirmed ? 'confermato' : 'previsto, Trumf lo annuncia la settimana stessa'}
+        </span>
+      </span>
+    </div>
+  )
+}
+
 function ShoppingList(props: {
   items: Item[]
   chains: Chain[]
   chainById: Map<string, Chain>
   itemById: Map<string, Item>
-  table: ReturnType<typeof buildPriceTable>
+  table: PriceTable
   minSaving: number
+  prefs: PricePrefs
+  trippel: TrippelDay | null
+  trippelTable: PriceTable
+  today: string
 }) {
-  const { items, chains, chainById, itemById, table, minSaving } = props
+  const { items, chains, chainById, itemById, table, minSaving, prefs, trippel, trippelTable, today } = props
+  const [done, setDone] = useState(prefs.remindersDone)
   const [list, setList] = useState<ListEntry[]>(() => stored(LIST_KEY, []))
   const [chosen, setChosen] = useState<string[]>(() => stored(CHAINS_KEY, chains.map((c) => c.id)))
   const [pick, setPick] = useState('')
@@ -130,10 +176,26 @@ function ShoppingList(props: {
   }
 
   const usable = useMemo(() => chosen.filter((id) => chainById.has(id)), [chosen, chainById])
-  const plan = useMemo(
-    () => (list.length && usable.length ? planShopping(list, table, { minSavingPerExtraStore: minSaving, chainIds: usable }) : null),
-    [list, table, minSaving, usable],
+  const planOpts = useMemo(
+    () => ({ minSavingPerExtraStore: minSaving, chainIds: usable, hourlyValue: prefs.hourlyValue, travelMinutes: prefs.travelMinutes }),
+    [minSaving, usable, prefs],
   )
+  const plan = useMemo(() => (list.length && usable.length ? planShopping(list, table, planOpts) : null), [list, usable, table, planOpts])
+  const onTrippel = useMemo(
+    () => (plan && trippel && trippel.daysAway > 0 ? planShopping(list, trippelTable, planOpts) : null),
+    [plan, trippel, list, trippelTable, planOpts],
+  )
+  const planChains = plan?.recommended.stores.map((s) => s.chainId) ?? []
+  const reminders = prefs.remindersOn ? remindersFor(planChains, REMINDERS, done, today) : []
+
+  function markDone(id: string, on: boolean) {
+    const p = loadPrefs()
+    const next = { ...p.remindersDone }
+    if (on) next[id] = isoWeek(today)
+    else delete next[id]
+    savePrefs({ ...p, remindersDone: next })
+    setDone(next)
+  }
 
   function add() {
     const n = Number(qty.replace(',', '.'))
@@ -197,6 +259,27 @@ function ShoppingList(props: {
             <strong className="grow">Totale</strong>
             <strong>{formatNOK(plan.recommended.total)}</strong>
           </div>
+          {plan.recommended.travelCost > 0 && (
+            <p className="muted small">
+              Più {plan.recommended.travelMinutes} minuti di tragitto, che col tuo tempo valgono {formatNOK(plan.recommended.travelCost)}.
+            </p>
+          )}
+          {trippel && onTrippel && (
+            <TrippelHint chainById={chainById} day={trippel} today={plan} trippel={onTrippel} trumfUsed={planChains.some((c) => TRUMF_CHAINS.has(c))} />
+          )}
+          {trippel?.daysAway === 0 && planChains.some((c) => TRUMF_CHAINS.has(c)) && (
+            <p className="small saving">Oggi è Trippel-Trumf: i prezzi Kiwi, Meny, Spar e Joker qui sopra sono già col bonus normale, alla cassa avrai di più.</p>
+          )}
+          {reminders.length > 0 && (
+            <div className="stack reminders" style={{ gap: 4 }}>
+              <strong className="small">Prima di uscire</strong>
+              {reminders.map((r) => (
+                <label key={r.id} className="check small">
+                  <input type="checkbox" checked={r.done} onChange={(e) => markDone(r.id, e.target.checked)} /> {r.text}
+                </label>
+              ))}
+            </div>
+          )}
           {plan.recommended.estimatedLines > 0 && <p className="muted small">≈ = nessun prezzo in quella catena, stimato dalla media delle altre.</p>}
           {plan.unpriced.length > 0 && (
             <p className="muted small">Senza prezzo: {plan.unpriced.map((id) => itemById.get(id)?.name ?? id).join(', ')}.</p>
@@ -205,5 +288,25 @@ function ShoppingList(props: {
       )}
       {list.length > 0 && <button className="btn" onClick={() => update([])}>Svuota lista</button>}
     </div>
+  )
+}
+
+function TrippelHint({ chainById, day, today, trippel, trumfUsed }: {
+  chainById: Map<string, Chain>
+  day: TrippelDay
+  today: PlanResult
+  trippel: PlanResult
+  trumfUsed: boolean
+}) {
+  const { saving, wait } = trippelAdvice(today.recommended.effectiveTotal, trippel.recommended.effectiveTotal, day)
+  if (saving <= 0) return null
+  const where = trippel.recommended.stores.map((s) => chainById.get(s.chainId)?.name ?? s.chainId).join(' + ')
+  return (
+    <p className={`small${wait ? ' saving' : ' muted'}`}>
+      {wait
+        ? `Se aspetti ${longDate(day.date)} risparmi ${formatNOK(saving)} in più con Trippel-Trumf.`
+        : `Al prossimo Trippel-Trumf (${shortDate(day.date)}) questa lista costerebbe ${formatNOK(saving)} in meno: troppo lontano per aspettare.`}
+      {!trumfUsed && wait ? ` Conviene farla in ${where}.` : ''}
+    </p>
   )
 }

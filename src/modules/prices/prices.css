@@ -2,3 +2,6 @@
 .alt:last-child { border-bottom: 0; }
 .saving { color: var(--color-primary); font-weight: 700; }
 .tag { margin-left: var(--space-2); font-size: 0.7rem; padding: 1px 6px; border-radius: 999px; background: var(--color-bg); border: 1px solid var(--color-line); color: var(--color-muted); }
+.trippel { border-left: 4px solid #7AB929; }
+.trippel.today { background: color-mix(in srgb, #7AB929 12%, var(--color-surface)); }
+.reminders { padding-top: var(--space-2); border-top: 1px solid var(--color-line); }
