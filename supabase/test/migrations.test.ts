@@ -100,6 +100,45 @@ describe('v_product_prices', () => {
   })
 })
 
+describe('save_receipt', () => {
+  const call = (receipt: object, lines: object[], prices: object[] = []) =>
+    db.query<{ id: string }>('select id from save_receipt($1::jsonb, $2::jsonb, $3::jsonb)', [JSON.stringify(receipt), JSON.stringify(lines), JSON.stringify(prices)])
+  const L1 = '11111111-1111-4111-8111-111111111111'
+  const L2 = '22222222-2222-4222-8222-222222222222'
+
+  it('salva scontrino, righe e prezzi insieme', async () => {
+    const out = await as(A, async () => {
+      const item = (await db.query<{ id: string }>(`select id from items where name = 'Macinato'`)).rows[0].id
+      const r = await call(
+        { chain_id: 'kiwi', purchased_at: '2026-12-01T10:00:00Z', total: 50 },
+        [{ id: L1, raw_name: 'KJØTTDEIG 400G', item_id: item, quantity: 1, unit_size: 0.4, unit: 'kg', line_total: 50 }],
+        [{ chain_id: 'kiwi', item_id: item, price: 50, price_per_unit: 125, observed_at: '2026-12-01', receipt_line_id: L1 }],
+      )
+      const id = r.rows[0].id
+      const lines = await db.query('select * from receipt_lines where receipt_id = $1', [id])
+      const prices = await db.query('select * from prices where receipt_line_id = $1', [L1])
+      return { id, lines: lines.rows.length, prices: prices.rows.length }
+    })
+    expect(out).toMatchObject({ lines: 1, prices: 1 })
+
+    // Una riga non valida (unità sbagliata) fa fallire tutto: le righe vecchie restano.
+    await expect(as(A, () => call(
+      { id: out.id, chain_id: 'kiwi', purchased_at: '2026-12-01T10:00:00Z', total: 60 },
+      [{ id: L2, raw_name: 'X', line_total: 60, unit: 'tonnellate' }],
+    ))).rejects.toThrow()
+    const after = await as(A, async () => ({
+      total: (await db.query<{ total: string }>('select total from receipts where id = $1', [out.id])).rows[0].total,
+      lines: (await db.query('select * from receipt_lines where receipt_id = $1', [out.id])).rows.length,
+    }))
+    expect(after).toEqual({ total: '50.00', lines: 1 })
+  })
+
+  it('RLS: non si può sovrascrivere lo scontrino di un altro', async () => {
+    const id = (await as(A, () => db.query<{ id: string }>('select id from receipts limit 1'))).rows[0].id
+    await expect(as(B, () => call({ id, chain_id: 'rema', purchased_at: '2026-12-02T10:00:00Z', total: 1 }, []))).rejects.toThrow()
+  })
+})
+
 describe('storico prodotti, confezioni e negozi (0005)', () => {
   it('ognuno vede solo i suoi e la chiave evita i doppioni', async () => {
     await as(A, () => db.exec(`

@@ -62,6 +62,46 @@ export function paidPoints(lines: LineSpend[]): PaidPoint[] {
   })
 }
 
+export interface SavingsSummary {
+  /** Kr in meno rispetto al tuo prezzo solito, sommando solo le righe pagate meno. */
+  saved: number
+  /** Kr in più, sulle righe pagate più del solito. */
+  overpaid: number
+  /** Righe confrontate (con almeno 2 acquisti precedenti della stessa voce). */
+  compared: number
+}
+
+/**
+ * "Risparmiato con Dispensa": per ogni riga del periodo, il prezzo al kg/l/pz contro la mediana di
+ * quello che hai pagato per la stessa voce nei `lookbackDays` prima (in qualsiasi catena),
+ * moltiplicato per la quantità. Onesto: conta anche quando hai pagato di più.
+ */
+export function savingsVsUsual(
+  lines: Pick<LineSpend, 'item_id' | 'chain_id' | 'purchased_at' | 'line_total' | 'quantity' | 'unit_size'>[],
+  from: Date, to: Date, lookbackDays = 120,
+): SavingsSummary {
+  const pts = lines.flatMap((l) => {
+    const ppu = l.item_id ? pricePerUnit(l.line_total, l.quantity, l.unit_size) : null
+    return ppu === null ? [] : [{ item: l.item_id!, t: Date.parse(l.purchased_at), ppu, amount: l.quantity * (l.unit_size ?? 1) }]
+  }).sort((a, b) => a.t - b.t)
+  const byItem = new Map<string, typeof pts>()
+  for (const p of pts) byItem.set(p.item, [...(byItem.get(p.item) ?? []), p])
+  const out: SavingsSummary = { saved: 0, overpaid: 0, compared: 0 }
+  for (const p of pts) {
+    if (p.t < from.getTime() || p.t >= to.getTime()) continue
+    const prior = byItem.get(p.item)!.filter((q) => q.t < p.t && q.t >= p.t - lookbackDays * DAY).map((q) => q.ppu).sort((a, b) => a - b)
+    if (prior.length < 2) continue
+    const usual = prior[Math.floor(prior.length / 2)]
+    const diff = (usual - p.ppu) * p.amount
+    out.compared++
+    if (diff > 0) out.saved += diff
+    else out.overpaid -= diff
+  }
+  out.saved = Math.round(out.saved * 100) / 100
+  out.overpaid = Math.round(out.overpaid * 100) / 100
+  return out
+}
+
 export interface PaidLessAlert { item_id: string; paid: PaidPoint; better: PaidPoint; saving: number }
 
 /**
@@ -109,6 +149,21 @@ export function rhythmHints(lines: Pick<LineSpend, 'item_id' | 'purchased_at'>[]
     if (every >= 2 && since >= every * 0.9) out.push({ item_id, every, since })
   }
   return out.sort((a, b) => b.since / b.every - a.since / a.every)
+}
+
+/**
+ * Quanto ne compri di solito (mediana), nell'unità della voce: 0.4 kg di macinato, 2 pz di latte.
+ * Arrotondato a 0,1 per kg/l e all'intero per i pezzi. null se non l'hai mai comprato.
+ */
+export function usualQty(lines: Pick<LineSpend, 'item_id' | 'quantity' | 'unit_size'>[], itemId: string, unit: 'kg' | 'l' | 'pz'): number | null {
+  const amounts = lines
+    .filter((l) => l.item_id === itemId) // v_line_spend non contiene il pant
+    .map((l) => l.quantity * (l.unit_size ?? 1))
+    .filter((a) => a > 0)
+    .sort((a, b) => a - b)
+  if (!amounts.length) return null
+  const m = amounts[Math.floor(amounts.length / 2)]
+  return unit === 'pz' ? Math.max(1, Math.round(m)) : Math.max(0.1, Math.round(m * 10) / 10)
 }
 
 /** Prezzi attuali di una voce, dal più economico. */

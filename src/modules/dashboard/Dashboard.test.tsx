@@ -1,6 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { dashboardModule } from '.'
 import { DashView } from './Dashboard'
 
@@ -15,12 +15,24 @@ const at = (path: string) => render(
   </MemoryRouter>,
 )
 
+afterEach(cleanup)
+
 describe('dashboard (dati demo)', () => {
   it('oggi: budget, suggerimenti e grafico settimanale', async () => {
     at('/oggi')
     expect(await screen.findByText(/Budget di/)).toBeInTheDocument()
     expect(screen.getByText('Probabilmente ti serve')).toBeInTheDocument()
     expect(screen.getByText('Ultime 8 settimane')).toBeInTheDocument()
+  })
+
+  it('"ti serve" va in lista con un tocco', async () => {
+    localStorage.clear()
+    at('/oggi')
+    fireEvent.click(await screen.findByText(/Metti in lista/))
+    expect(await screen.findByText('pagina prezzi')).toBeInTheDocument()
+    const list = JSON.parse(localStorage.getItem('dispensa.lista') ?? '[]') as { qty: number }[]
+    expect(list.length).toBeGreaterThan(0)
+    expect(list.every((e) => e.qty > 0)).toBe(true)
   })
 
   it('spese divise per catena', async () => {

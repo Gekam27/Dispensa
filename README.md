@@ -81,6 +81,11 @@ Regole per chi scrive un modulo:
 - Calcoli in `src/domain/prices/` (prezzo base, prezzo vero con bonus, lista divisa per catena con
   la soglia "vale la pena il secondo negozio?" da Impostazioni).
 
+## Backup
+
+- **Dall'app**: Altro › Backup. Scarica tutto in JSON (ripristinabile da lì, anche in un progetto Supabase nuovo: aggiunge o aggiorna, non cancella) oppure gli articoli in CSV per Excel/Numbers.
+- **Automatico**: il workflow `backup.yml` ogni lunedì scarica i dati con gli stessi secret del sync prezzi (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `DISPENSA_USER_ID`) e li lascia come artifact per 90 giorni (Actions › Backup settimanale › dispensa-backup). Toccare il database ogni settimana evita anche la pausa del piano gratuito.
+
 ## Regole di dominio
 
 - Catene, non filiali: tutti i Rema sono `rema`.
