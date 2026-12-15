@@ -15,8 +15,9 @@
    Vanno su GitHub: repo › Settings › Secrets and variables › Actions › **Variables**:
    `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`. Mai la `service_role` nell'app.
 6. Solo per l'aggiornamento automatico dei prezzi (modulo prezzi, cron su Actions):
-   repo › Secrets › **Secrets**: `SUPABASE_SERVICE_ROLE_KEY` e `DISPENSA_USER_ID`
-   (il tuo id da Authentication › Users).
+   repo › Secrets › **Secrets**: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `DISPENSA_USER_ID`
+   (il tuo id da Authentication › Users) e `KASSAL_API_KEY` (gratis su
+   <https://kassal.app/profil/api>, piano Hobby). Vedi "Prezzi base" nel README.
 
 ## Cosa c'è nel database
 
