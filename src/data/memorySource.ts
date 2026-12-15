@@ -1,5 +1,6 @@
 import { loyaltyPercent, realPrice } from '../domain/money'
 import { pricesFromReceipt } from '../domain/receiptPrices'
+import type { BackupTables } from '../domain/backup'
 import { CATEGORIES, CHAINS } from './seed'
 import type { DataSource, DateRange } from './source'
 import type {
@@ -164,6 +165,32 @@ export function memorySource(state: MemoryState = emptyState()): DataSource {
     listLoyalty: async () => s.loyalty,
     async saveLoyalty(program, percent) {
       s.loyalty = [...s.loyalty.filter((l) => l.program !== program), { user_id: USER, program, percent }]
+    },
+    exportAll: async () => structuredClone({
+      items: s.items, products: s.products, item_mappings: s.mappings, receipts: s.receipts, receipt_lines: s.lines,
+      prices: s.prices, flatmates: s.flatmates, line_shares: s.shares, user_settings: [s.settings], loyalty_settings: s.loyalty,
+    }) as unknown as BackupTables,
+    async importAll(t) {
+      let n = 0
+      const merge = <T,>(cur: T[], rows: unknown[] | undefined, key: (x: T) => string): T[] => {
+        if (!rows?.length) return cur
+        n += rows.length
+        const m = new Map(cur.map((x) => [key(x), x]))
+        for (const r of rows as T[]) m.set(key(r), { ...r, user_id: USER })
+        return [...m.values()]
+      }
+      const byId = (x: { id: string }) => x.id
+      s.items = merge(s.items, t.items, byId)
+      s.products = merge(s.products, t.products, byId)
+      s.mappings = merge(s.mappings, t.item_mappings, byId)
+      s.receipts = merge(s.receipts, t.receipts, byId)
+      s.lines = merge(s.lines, t.receipt_lines, byId)
+      s.prices = merge(s.prices, t.prices, byId)
+      s.flatmates = merge(s.flatmates, t.flatmates, byId)
+      s.shares = merge(s.shares, t.line_shares, (x) => x.receipt_line_id + x.flatmate_id)
+      s.loyalty = merge(s.loyalty, t.loyalty_settings, (x) => x.program)
+      if (t.user_settings?.[0]) { s.settings = { ...(t.user_settings[0] as unknown as UserSettings), user_id: USER }; n++ }
+      return n
     },
   }
 }

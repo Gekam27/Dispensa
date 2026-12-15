@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { BACKUP_TABLES, type BackupTables } from '../domain/backup'
 import { pricesFromReceipt } from '../domain/receiptPrices'
 import type { DataSource, DateRange } from './source'
 import type { Receipt, ReceiptLine, UserSettings } from './types'
@@ -137,6 +138,32 @@ export function supabaseSource(sb: SupabaseClient): DataSource {
     listLoyalty: async () => (ok(await sb.from('loyalty_settings').select('*')) as never[]).map((l) => nums(l, ['percent'])),
     async saveLoyalty(program, percent) {
       ok(await sb.from('loyalty_settings').upsert({ program, percent }))
+    },
+    async exportAll() {
+      const out: BackupTables = {}
+      for (const t of BACKUP_TABLES) {
+        const rows: Record<string, unknown>[] = []
+        // PostgREST dà al massimo 1000 righe per volta: si va a pagine.
+        for (let from = 0; ; from += 1000) {
+          const page = ok(await sb.from(t).select('*').range(from, from + 999)) as Record<string, unknown>[]
+          rows.push(...page)
+          if (page.length < 1000) break
+        }
+        out[t] = rows
+      }
+      return out
+    },
+    async importAll(tables) {
+      let n = 0
+      for (const t of BACKUP_TABLES) {
+        // user_id lo mette il database (auth.uid()): un backup si può ripristinare anche in un progetto nuovo.
+        const rows = (tables[t] ?? []).map(({ user_id: _u, ...rest }) => rest)
+        for (let i = 0; i < rows.length; i += 500) {
+          ok(await sb.from(t).upsert(rows.slice(i, i + 500)))
+        }
+        n += rows.length
+      }
+      return n
     },
   }
 }

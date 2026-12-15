@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { getData, type LoyaltySetting, type UserSettings } from '../data'
 import { supabase, isDemo } from '../lib/supabase'
 import { useAsync } from '../ui/hooks'
+import { BackupCard } from './BackupCard'
 
 const PROGRAMS: { id: LoyaltySetting['program']; label: string; chains: string }[] = [
   { id: 'trumf', label: 'Trumf', chains: 'Kiwi, Meny, Spar, Joker' },
@@ -65,6 +66,7 @@ export function Settings() {
           Il pant non conta come spesa
         </label>
       </div>
+      <BackupCard />
       <Link className="card row" to="/coinquilini"><span className="grow">👥 Coinquilini e chi deve cosa</span><span aria-hidden="true">›</span></Link>
       {saved && <p className="muted small" role="status">Salvato.</p>}
       {!isDemo && <button className="btn" onClick={() => supabase!.auth.signOut()}>Esci</button>}

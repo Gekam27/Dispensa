@@ -1,0 +1,31 @@
+name: Backup settimanale
+
+on:
+  schedule:
+    # Ogni lunedì alle 05:00 UTC. Tiene anche sveglio il progetto Supabase gratuito.
+    - cron: '0 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Scarica i dati
+        run: node --experimental-strip-types --no-warnings scripts/backup.ts
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          DISPENSA_USER_ID: ${{ secrets.DISPENSA_USER_ID }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dispensa-backup
+          path: backup/
+          retention-days: 90
