@@ -3,7 +3,7 @@ import { pricesFromReceipt } from '../domain/receiptPrices'
 import { CATEGORIES, CHAINS } from './seed'
 import type { DataSource, DateRange } from './source'
 import type {
-  CurrentPrice, Flatmate, Item, LineShare, ItemMapping, LineSpend, LoyaltySetting, Price, Receipt, ReceiptLine, UserSettings,
+  CurrentPrice, Flatmate, Item, LineShare, Product, ItemMapping, LineSpend, LoyaltySetting, Price, Receipt, ReceiptLine, UserSettings,
 } from './types'
 
 const USER = 'demo-user'
@@ -21,11 +21,12 @@ export interface MemoryState {
   loyalty: LoyaltySetting[]
   flatmates: Flatmate[]
   shares: LineShare[]
+  products: Product[]
 }
 
 export function emptyState(): MemoryState {
   return {
-    items: [], mappings: [], receipts: [], lines: [], prices: [], loyalty: [], flatmates: [], shares: [],
+    items: [], mappings: [], receipts: [], lines: [], prices: [], loyalty: [], flatmates: [], shares: [], products: [],
     settings: { user_id: USER, monthly_budget: null, weekly_budget: null, second_store_min_saving: 30, pant_mode: 'subtract', updated_at: now() },
   }
 }
@@ -119,6 +120,19 @@ export function memorySource(state: MemoryState = emptyState()): DataSource {
         ({ user_id, item_id, chain_id, product_id, price, price_per_unit, source, observed_at }))
     },
     listPriceHistory: async (itemId) => s.prices.filter((p) => p.item_id === itemId).sort((a, b) => a.observed_at.localeCompare(b.observed_at)),
+    listProducts: async () => [...s.products].sort((a, b) => a.name.localeCompare(b.name)),
+    async listProductPrices(itemId) {
+      const best = new Map<string, Price>()
+      const rank = (p: Price) => `${p.source === 'receipt' ? 1 : 0}|${p.observed_at}|${p.created_at}`
+      for (const p of s.prices) {
+        if (!p.product_id || (itemId && p.item_id !== itemId)) continue
+        const k = `${p.product_id}|${p.chain_id}`
+        const cur = best.get(k)
+        if (!cur || rank(p) > rank(cur)) best.set(k, p)
+      }
+      return [...best.values()].map(({ user_id, item_id, chain_id, product_id, price, price_per_unit, source, observed_at }) =>
+        ({ user_id, item_id, chain_id, product_id: product_id!, price, price_per_unit, source, observed_at }))
+    },
     async addApiPrices(prices) {
       s.prices.push(...prices.map((p) => ({ ...p, source: 'api' as const, id: id(), user_id: USER, created_at: now() })))
     },

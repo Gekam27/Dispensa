@@ -92,6 +92,12 @@ export function supabaseSource(sb: SupabaseClient): DataSource {
     },
     listPriceHistory: async (itemId) =>
       (ok(await sb.from('prices').select('*').eq('item_id', itemId).order('observed_at')) as never[]).map((p) => nums(p, PRICE_NUMS)),
+    listProducts: async () => ok(await sb.from('products').select('*').order('name')),
+    async listProductPrices(itemId) {
+      let q = sb.from('v_product_prices').select('*')
+      if (itemId) q = q.eq('item_id', itemId)
+      return (ok(await q) as never[]).map((p) => nums(p, PRICE_NUMS))
+    },
     async addApiPrices(prices) {
       if (prices.length) ok(await sb.from('prices').insert(prices.map((p) => ({ ...p, source: 'api' }))))
     },

@@ -1,5 +1,5 @@
 import type {
-  Category, Chain, CurrentPrice, Flatmate, LineShare, Item, ItemMapping, LineSpend, LoyaltySetting, NewRow, Price, Receipt,
+  Category, Chain, CurrentPrice, Flatmate, LineShare, Product, Item, ItemMapping, LineSpend, LoyaltySetting, NewRow, Price, Receipt,
   ReceiptLine, UserSettings,
 } from './types'
 
@@ -40,6 +40,9 @@ export interface DataSource {
   listLineSpend(range?: DateRange): Promise<LineSpend[]>
   listCurrentPrices(itemId?: string): Promise<CurrentPrice[]>
   listPriceHistory(itemId: string): Promise<Price[]>
+  listProducts(): Promise<Product[]>
+  /** Vista v_product_prices: ultimo prezzo per prodotto e catena (scontrino prima di API). */
+  listProductPrices(itemId?: string): Promise<(Omit<CurrentPrice, 'product_id'> & { product_id: string })[]>
   /** Prezzi dall'API esterna (fonte 'api'). */
   addApiPrices(prices: NewRow<Price>[]): Promise<void>
 
