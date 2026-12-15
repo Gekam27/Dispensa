@@ -73,13 +73,18 @@ export function supabaseSource(sb: SupabaseClient): DataSource {
       return receipt
     },
     async deleteReceipt(id) {
+      const { data } = await sb.from('receipts').select('photo_path').eq('id', id).maybeSingle()
       ok(await sb.from('receipts').delete().eq('id', id))
+      // Righe e prezzi se ne vanno in cascata; la foto nel bucket va tolta a mano.
+      if (data?.photo_path) await sb.storage.from('receipts').remove([data.photo_path])
     },
     async uploadReceiptPhoto(receiptId, photo) {
       const { data: { user } } = await sb.auth.getUser()
       if (!user) throw new Error('Accesso richiesto')
       const path = `${user.id}/${receiptId}.jpg`
       ok(await sb.storage.from('receipts').upload(path, photo, { upsert: true, contentType: photo.type || 'image/jpeg' }))
+      // Senza questo la foto restava orfana nel bucket: né visibile né cancellabile con lo scontrino.
+      ok(await sb.from('receipts').update({ photo_path: path }).eq('id', receiptId))
       return path
     },
 

@@ -50,3 +50,17 @@ describe('pricesFromReceipt', () => {
     expect(out[0]).toMatchObject({ price: 50, price_per_unit: 125, source: 'receipt', observed_at: '2026-12-15' })
   })
 })
+
+describe('formatNOK e inkOn', () => {
+  it('scrive in kr come il resto dell’app', async () => {
+    const { formatNOK } = await import('./money')
+    expect(formatNOK(12.5)).toBe('12,50 kr')
+  })
+  it('sceglie testo scuro sui colori chiari delle catene e bianco su quelli scuri', async () => {
+    const { inkOn } = await import('./money')
+    expect(inkOn('#7ab929')).toBe('#1d2420') // Kiwi
+    expect(inkOn('#f5c400')).toBe('#1d2420') // giallo
+    expect(inkOn('#0b3a8c')).toBe('#fff') // blu scuro
+    expect(inkOn(undefined)).toBe('#fff')
+  })
+})

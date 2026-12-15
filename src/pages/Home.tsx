@@ -5,12 +5,14 @@ import {
   CHALLENGE_WINDOW, challengeDays, challengeTarget, dailyAllowance, evaluateForecasts, examActive, fromYmd, ghostBasket, oneStoreRun, ymd,
 } from '../domain/home'
 import { isDemo } from '../lib/supabase'
+import { DashView } from '../modules/dashboard/Dashboard'
 import { kr } from '../modules/dashboard/format'
 import { saveHome, useHome, type HomeData } from '../modules/home/useHome'
 import '../modules/home/home.css'
 
 const dayName = new Intl.DateTimeFormat('it-IT', { weekday: 'short', day: 'numeric', month: 'short' })
 
+/** Home: il numero del giorno, sfida, previsione, scansione; poi fantasma, budget, cosa ti serve, riepilogo. */
 export function Home() {
   const { data, error, reload } = useHome()
   return (
@@ -38,6 +40,7 @@ function HomeBody({ d, reload }: { d: HomeData; reload: () => void }) {
       {exam ? <QuickRun d={d} now={now} /> : (
         <>
           <GhostCard d={d} now={now} />
+          <DashView view="oggi" />
           <Link className="card row" to="/riepilogo">
             <span className="grow">🧾 <b>La tua settimana</b><span className="muted small"> · lo scontrino da condividere</span></span>
             <span aria-hidden="true">›</span>

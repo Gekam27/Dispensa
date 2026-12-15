@@ -1,3 +1,4 @@
+import '../dashboard/dashboard.css'
 import { getData, type Chain, type CurrentPrice, type HomeState, type Item, type LineSpend, type UserSettings } from '../../data'
 import { useAsync } from '../../ui/hooks'
 

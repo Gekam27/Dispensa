@@ -104,7 +104,7 @@ export function Overview({ d, reload }: { d: DashData; reload: () => void }) {
       <section className="card">
         <div className="d-row">
           <h2>Ultime 8 settimane</h2>
-          <Link className="d-link" to="/statistiche/spese">Dettagli</Link>
+          <Link className="d-link" to="/statistiche">Dettagli</Link>
         </div>
         <BarChart format={kr} selected={weeks[weeks.length - 1].start.toISOString()}
           bars={weeks.map((w) => ({ key: w.start.toISOString(), label: dayShort(w.start), value: w.total, tip: `Settimana dal ${dayShort(w.start)}` }))} />
