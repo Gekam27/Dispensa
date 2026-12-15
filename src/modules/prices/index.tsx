@@ -1,7 +1,5 @@
 import type { AppModule } from '../../app/module'
-import { PricePrefsPage } from './PricePrefsPage'
-import { PricesPage } from './PricesPage'
-
+import { PricePrefsPage, PricesPage } from './lazy'
 // Modulo prezzi: prezzi base da API gratuita (Kassalapp), "dove costa meno", lista spesa divisa per catena.
 // Calcoli in src/domain/prices, sync giornaliero in scripts/sync-prezzi.ts.
 export const pricesModule: AppModule = {

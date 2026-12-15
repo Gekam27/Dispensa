@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getData, type Chain, type Item } from '../../data'
-import { formatNOK } from '../../domain/money'
+import { chainChip, formatNOK } from '../../domain/money'
 import { buildPriceTable, cheapestByItem, type PriceTable } from '../../domain/prices/baseline'
 import { activeBonuses, isoWeek, remindersFor } from '../../domain/prices/offers'
 import { planShopping, type ListEntry, type PlanResult } from '../../domain/prices/shoppingPlan'
@@ -55,6 +55,21 @@ export function PricesPage() {
   const itemById = new Map(data.items.map((i) => [i.id, i]))
   const cheapest = cheapestByItem(data.table)
   const priced = data.items.filter((i) => cheapest.has(i.id)).sort((a, b) => a.name.localeCompare(b.name, 'it'))
+  return <PricesView data={data} chainById={chainById} itemById={itemById} cheapest={cheapest} priced={priced} />
+}
+
+function PricesView({ data, chainById, itemById, cheapest, priced }: {
+  data: { items: Item[]; chains: Chain[]; table: PriceTable; trippelTable: PriceTable; prefs: PricePrefs; settings: { second_store_min_saving: number } }
+  chainById: Map<string, Chain>
+  itemById: Map<string, Item>
+  cheapest: ReturnType<typeof cheapestByItem>
+  priced: Item[]
+}) {
+  const [q, setQ] = useState('')
+  const needle = q.trim().toLowerCase()
+  const shown = needle
+    ? priced.filter((i) => i.name.toLowerCase().includes(needle) || i.search_terms.some((t) => t.toLowerCase().includes(needle)))
+    : priced
   const today = localISODate()
   const trippel = nextTrippelDay(today, { ...data.prefs.trippel })
 
@@ -81,14 +96,24 @@ export function PricesPage() {
         <h2>Dove costa meno</h2>
         <p className="muted small">Prezzo vero al kg, al litro o al pezzo, già meno il bonus fedeltà. Lo scontrino vince sempre sul prezzo di Kassalapp.</p>
         {priced.length === 0 && <p className="muted">Ancora nessun prezzo. Arriveranno dagli scontrini e dal sync giornaliero.</p>}
+        {priced.length > 0 && (
+          <input type="search" aria-label="Cerca una voce" placeholder="Cerca… (riso, pollo)" value={q} onChange={(e) => setQ(e.target.value)} />
+        )}
+        {needle && shown.length === 0 && <p className="muted">Nessuna voce con prezzi per “{q.trim()}”.</p>}
         <ul className="list">
-          {priced.map((item) => {
+          {shown.map((item) => {
             const best = cheapest.get(item.id)!
             const chain = chainById.get(best.chainId)
+            const others = [...(data.table.get(item.id)?.values() ?? [])].map((p) => p.realPerUnit)
+            const worst = Math.max(...others)
+            const saving = others.length > 1 && worst > 0 ? Math.round((1 - best.realPerUnit / worst) * 100) : 0
             return (
               <li key={item.id} className="row">
-                <Link className="grow" to={`/statistiche/voce/${item.id}`}>{item.name}</Link>
-                <span className="chip" style={{ background: chain?.color }}>{chain?.name ?? best.chainId}</span>
+                <Link className="grow price-name" to={`/statistiche/voce/${item.id}`}>
+                  {item.name}
+                  {saving >= 5 && <span className="muted small" style={{ display: 'block' }}>−{saving}% sulla più cara</span>}
+                </Link>
+                <span className="chip" style={chainChip(chain?.color)}>{chain?.name ?? best.chainId}</span>
                 <span className="stack" style={{ gap: 0, textAlign: 'right' }}>
                   <strong>{formatNOK(best.realPerUnit)}/{UNIT_LABEL[item.unit]}</strong>
                   <span className="muted small">
@@ -164,9 +189,8 @@ function ShoppingList(props: {
 
   function markDone(id: string, on: boolean) {
     const p = loadPrefs()
-    const week = isoWeek(today)
     const next = { ...p.remindersDone }
-    if (on) next[id] = week
+    if (on) next[id] = isoWeek(today)
     else delete next[id]
     savePrefs({ ...p, remindersDone: next })
     setDone(next)
@@ -183,14 +207,16 @@ function ShoppingList(props: {
   return (
     <div className="card stack">
       <h2>Lista della spesa</h2>
-      <div className="row">
-        <select className="grow" value={pick} onChange={(e) => setPick(e.target.value)} aria-label="Voce">
+      <form className="stack" style={{ gap: 8 }} onSubmit={(e) => { e.preventDefault(); add() }}>
+        <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label="Voce">
           <option value="">Aggiungi una voce…</option>
           {items.map((i) => <option key={i.id} value={i.id}>{i.name} ({UNIT_LABEL[i.unit]})</option>)}
         </select>
-        <input style={{ width: 64 }} inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} aria-label="Quantità" />
-        <button className="btn" onClick={add} disabled={!pick}>Aggiungi</button>
-      </div>
+        <div className="row">
+          <input className="grow" inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} aria-label={`Quantità${pick && itemById.get(pick) ? ' in ' + UNIT_LABEL[itemById.get(pick)!.unit] : ''}`} />
+          <button className="btn btn-primary" disabled={!pick}>Aggiungi</button>
+        </div>
+      </form>
 
       <details>
         <summary className="muted small">Catene dove vai ({usable.length})</summary>
@@ -209,7 +235,7 @@ function ShoppingList(props: {
             return (
               <div key={s.chainId} className="stack" style={{ gap: 4 }}>
                 <div className="row">
-                  <span className="chip" style={{ background: chain?.color }}>{chain?.name ?? s.chainId}</span>
+                  <span className="chip" style={chainChip(chain?.color)}>{chain?.name ?? s.chainId}</span>
                   <span className="grow" />
                   <strong>{formatNOK(s.subtotal)}</strong>
                 </div>
@@ -218,7 +244,7 @@ function ShoppingList(props: {
                     const item = itemById.get(l.itemId)
                     return (
                       <li key={l.itemId} className="row small">
-                        <button className="btn" style={{ padding: '0 8px' }} aria-label="Togli" onClick={() => update(list.filter((e) => e.itemId !== l.itemId))}>×</button>
+                        <button className="btn" style={{ padding: '0 12px' }} aria-label={`Togli ${item?.name ?? ''} dalla lista`} onClick={() => update(list.filter((e) => e.itemId !== l.itemId))}>×</button>
                         <span className="grow">{item?.name} · {l.qty} {item ? UNIT_LABEL[item.unit] : ''}</span>
                         <span className={l.estimated || l.stale ? 'muted' : ''}>{l.estimated ? '≈ ' : ''}{formatNOK(l.cost)}</span>
                       </li>
@@ -237,7 +263,9 @@ function ShoppingList(props: {
               Più {plan.recommended.travelMinutes} minuti di tragitto, che col tuo tempo valgono {formatNOK(plan.recommended.travelCost)}.
             </p>
           )}
-          {trippel && onTrippel && <TrippelHint chainById={chainById} day={trippel} today={plan} trippel={onTrippel} trumfUsed={planChains.some((c) => TRUMF_CHAINS.has(c))} />}
+          {trippel && onTrippel && (
+            <TrippelHint chainById={chainById} day={trippel} today={plan} trippel={onTrippel} trumfUsed={planChains.some((c) => TRUMF_CHAINS.has(c))} />
+          )}
           {trippel?.daysAway === 0 && planChains.some((c) => TRUMF_CHAINS.has(c)) && (
             <p className="small saving">Oggi è Trippel-Trumf: i prezzi Kiwi, Meny, Spar e Joker qui sopra sono già col bonus normale, alla cassa avrai di più.</p>
           )}
@@ -262,7 +290,13 @@ function ShoppingList(props: {
   )
 }
 
-function TrippelHint({ chainById, day, today, trippel, trumfUsed }: { chainById: Map<string, Chain>; day: TrippelDay; today: PlanResult; trippel: PlanResult; trumfUsed: boolean }) {
+function TrippelHint({ chainById, day, today, trippel, trumfUsed }: {
+  chainById: Map<string, Chain>
+  day: TrippelDay
+  today: PlanResult
+  trippel: PlanResult
+  trumfUsed: boolean
+}) {
   const { saving, wait } = trippelAdvice(today.recommended.effectiveTotal, trippel.recommended.effectiveTotal, day)
   if (saving <= 0) return null
   const where = trippel.recommended.stores.map((s) => chainById.get(s.chainId)?.name ?? s.chainId).join(' + ')

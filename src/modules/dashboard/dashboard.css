@@ -11,7 +11,8 @@
     --d-grid: #303030; --d-axis: #474747; --d-good-ink: #53c556;
   }
 }
-.d-page h3 { margin: 0; font-size: 0.95rem; text-transform: capitalize; }
+.d-page h3, .d-page .d-month { margin: 0; font-size: 0.95rem; text-transform: capitalize; }
+.d-danger { color: var(--color-danger); }
 .d-row { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
 .d-right { text-align: right; }
 .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -20,7 +21,7 @@
 .d-title { font-size: 1.4rem; margin: 2px 0 6px; }
 .d-link { background: none; border: 0; color: var(--color-primary); cursor: pointer; padding: 6px 0; font-size: var(--text-sm); font-weight: 600; }
 .d-back { background: none; border: 0; color: var(--color-primary); cursor: pointer; padding: 6px 0; font-size: 1rem; font-weight: 600; }
-.d-pill { font-size: 0.75rem; padding: 2px 8px; border-radius: 99px; background: color-mix(in srgb, var(--color-text) 8%, transparent); color: var(--color-muted); white-space: nowrap; }
+.d-pill { font-size: 0.75rem; padding: 2px 8px; border-radius: 99px; background: color-mix(in srgb, var(--color-text) 8%, transparent); color: var(--color-text); white-space: nowrap; }
 .d-pill.good { background: color-mix(in srgb, var(--d-good) 15%, transparent); color: var(--d-good-ink); margin-left: 6px; }
 .d-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; flex: none; }
 
