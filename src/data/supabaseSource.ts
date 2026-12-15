@@ -97,8 +97,27 @@ export function supabaseSource(sb: SupabaseClient): DataSource {
     },
     listPriceHistory: async (itemId) =>
       (ok(await sb.from('prices').select('*').eq('item_id', itemId).order('observed_at')) as never[]).map((p) => nums(p, PRICE_NUMS)),
+    listProducts: async () => ok(await sb.from('products').select('*').order('name')),
+    async listProductPrices(itemId) {
+      let q = sb.from('v_product_prices').select('*')
+      if (itemId) q = q.eq('item_id', itemId)
+      return (ok(await q) as never[]).map((p) => nums(p, PRICE_NUMS))
+    },
     async addApiPrices(prices) {
       if (prices.length) ok(await sb.from('prices').insert(prices.map((p) => ({ ...p, source: 'api' }))))
+    },
+
+    listFlatmates: async () => ok(await sb.from('flatmates').select('*').order('name')),
+    saveFlatmate: async (f) => ok(await sb.from('flatmates').upsert(f).select().single()),
+    listLineShares: async () => (ok(await sb.from('line_shares').select('*')) as never[]).map((x) => nums(x, ['share'])),
+    async setLineShares(lineId, shares) {
+      ok(await sb.from('line_shares').delete().eq('receipt_line_id', lineId))
+      if (shares.length) ok(await sb.from('line_shares').insert(shares.map((x) => ({ ...x, receipt_line_id: lineId }))))
+      ok(await sb.from('receipt_lines').update({ shared: shares.length > 0 }).eq('id', lineId))
+    },
+    async settleFlatmate(flatmateId, at) {
+      const q = sb.from('line_shares').update({ settled_at: at }).eq('flatmate_id', flatmateId)
+      ok(await (at === null ? q.not('settled_at', 'is', null) : q.is('settled_at', null)))
     },
 
     async getSettings() {

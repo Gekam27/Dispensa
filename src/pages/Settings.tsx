@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { getData, type LoyaltySetting, type UserSettings } from '../data'
 import { supabase, isDemo } from '../lib/supabase'
 import { useAsync } from '../ui/hooks'
@@ -64,6 +65,7 @@ export function Settings() {
           Il pant non conta come spesa
         </label>
       </div>
+      <Link className="card row" to="/coinquilini"><span className="grow">👥 Coinquilini e chi deve cosa</span><span aria-hidden="true">›</span></Link>
       {saved && <p className="muted small" role="status">Salvato.</p>}
       {!isDemo && <button className="btn" onClick={() => supabase!.auth.signOut()}>Esci</button>}
       <p className="muted small">Dispensa {__APP_VERSION__}</p>

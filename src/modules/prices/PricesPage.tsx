@@ -5,6 +5,8 @@ import { chainChip, formatNOK } from '../../domain/money'
 import { buildPriceTable, cheapestByItem } from '../../domain/prices/baseline'
 import { planShopping, type ListEntry } from '../../domain/prices/shoppingPlan'
 import { useAsync } from '../../ui/hooks'
+import { Alternatives } from './Alternatives'
+import './prices.css'
 
 const LIST_KEY = 'dispensa.lista'
 const CHAINS_KEY = 'dispensa.catene-lista'
@@ -83,7 +85,7 @@ function PricesView({ data, chainById, itemById, cheapest, priced }: {
               <li key={item.id} className="row">
                 <Link className="grow price-name" to={`/statistiche/voce/${item.id}`}>
                   {item.name}
-                  {saving >= 5 && <span className="muted small" style={{ display: 'block' }}>−{saving}% rispetto alla catena più cara</span>}
+                  {saving >= 5 && <span className="muted small" style={{ display: 'block' }}>−{saving}% sulla più cara</span>}
                 </Link>
                 <span className="chip" style={chainChip(chain?.color)}>{chain?.name ?? best.chainId}</span>
                 <span className="stack" style={{ gap: 0, textAlign: 'right' }}>
@@ -97,6 +99,7 @@ function PricesView({ data, chainById, itemById, cheapest, priced }: {
           })}
         </ul>
       </div>
+      <Alternatives items={itemById} chainById={chainById} />
     </section>
   )
 }

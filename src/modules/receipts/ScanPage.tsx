@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { getData } from '../../data'
 import { parseReceipt, readWithGemini, reviewFor, scanReceipt, type ReviewState } from './engine'
 import { ReviewScreen } from './ReviewScreen'
 import { saveReview } from './save'
 import { invalidateDashboard } from '../dashboard/useDashboard'
 import { getGeminiKey, setGeminiKey } from './geminiKey'
+import { enqueuePhoto, enqueueReviewed, getQueued, isOfflineError, removeQueued } from './queue'
 import './receipts.css'
 
 type Phase =
@@ -24,13 +25,32 @@ export function ScanPage() {
   const [hasPhoto, setHasPhoto] = useState(false)
   const ocrText = useRef<string | null>(null)
   const input = useRef<HTMLInputElement>(null)
+  const later = useRef<HTMLInputElement>(null)
+  const [params] = useSearchParams()
+  const queueId = params.get('coda')
+  const [queuedNote, setQueuedNote] = useState<string | null>(null)
 
   useEffect(() => () => {
     // libera il worker OCR (decine di MB) quando si esce dalla pagina
     void import('./engine').then((m) => m.terminateWorker())
   }, [])
 
-  async function onPhoto(file: File | undefined) {
+  // #/scontrini/nuovo?coda=<id>: legge una foto rimasta in coda.
+  useEffect(() => {
+    if (!queueId) return
+    void getQueued(queueId).then((e) => {
+      if (e?.kind === 'photo') void onPhoto(e.photo)
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [queueId])
+
+  async function onLater(file: File | undefined) {
+    if (!file) return
+    await enqueuePhoto(file)
+    setQueuedNote('Foto messa in coda: la trovi in Scontrini, da leggere quando vuoi.')
+  }
+
+  async function onPhoto(file: Blob | undefined) {
     if (!file) return
     photo.current = file
     setHasPhoto(true)
@@ -42,7 +62,13 @@ export function ScanPage() {
       ocrText.current = r.ocrText
       setPhase({ kind: 'review', state: r.review, lowQuality: r.lowQuality })
     } catch (e) {
-      setError(`Lettura non riuscita: ${(e as Error).message}`)
+      if (isOfflineError(e) && !queueId) {
+        // Senza rete la prima volta mancano i dati OCR: la foto aspetta in coda.
+        await enqueuePhoto(file)
+        setQueuedNote('Senza rete non riesco a leggerla adesso: la foto è in coda in Scontrini.')
+      } else {
+        setError(`Lettura non riuscita: ${(e as Error).message}`)
+      }
       setPhase({ kind: 'pick' })
     }
   }
@@ -76,8 +102,16 @@ export function ScanPage() {
     try {
       await saveReview(await getData(), state, photo.current, ocrText.current)
       invalidateDashboard()
+      if (queueId) await removeQueued(queueId)
       nav('/scontrini')
     } catch (e) {
+      if (isOfflineError(e)) {
+        // Niente rete: lo scontrino corretto parte da solo quando torna la connessione.
+        await enqueueReviewed(state, photo.current, ocrText.current)
+        if (queueId) await removeQueued(queueId)
+        nav('/scontrini')
+        return
+      }
       setError(`Salvataggio non riuscito: ${(e as Error).message}`)
       setPhase({ kind: 'review', state, lowQuality: false })
     }
@@ -89,11 +123,14 @@ export function ScanPage() {
         <h1>Nuovo scontrino</h1>
       </header>
       {error && <p className="error" role="alert">{error}</p>}
+      {queuedNote && <p className="card small" role="status">{queuedNote}</p>}
 
       {phase.kind === 'pick' && (
         <div className="stack">
           <input ref={input} type="file" accept="image/*" capture="environment" hidden onChange={(e) => onPhoto(e.target.files?.[0])} />
           <button className="btn btn-primary btn-block" onClick={() => input.current?.click()}>📷 Fotografa lo scontrino</button>
+          <input ref={later} type="file" accept="image/*" capture="environment" hidden onChange={(e) => onLater(e.target.files?.[0])} />
+          <button className="btn btn-block" onClick={() => later.current?.click()}>⏳ Scatta ora, leggi dopo</button>
           <button className="btn btn-block" onClick={manual}>Inserisci a mano</button>
           <p className="muted small">
             La lettura avviene sul telefono: la foto non va a nessun servizio esterno. La prima volta scarica circa 10 MB di dati OCR.

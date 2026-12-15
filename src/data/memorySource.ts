@@ -3,7 +3,7 @@ import { pricesFromReceipt } from '../domain/receiptPrices'
 import { CATEGORIES, CHAINS } from './seed'
 import type { DataSource, DateRange } from './source'
 import type {
-  CurrentPrice, Item, ItemMapping, LineSpend, LoyaltySetting, Price, Receipt, ReceiptLine, UserSettings,
+  CurrentPrice, Flatmate, Item, LineShare, Product, ItemMapping, LineSpend, LoyaltySetting, Price, Receipt, ReceiptLine, UserSettings,
 } from './types'
 
 const USER = 'demo-user'
@@ -19,11 +19,14 @@ export interface MemoryState {
   prices: Price[]
   settings: UserSettings
   loyalty: LoyaltySetting[]
+  flatmates: Flatmate[]
+  shares: LineShare[]
+  products: Product[]
 }
 
 export function emptyState(): MemoryState {
   return {
-    items: [], mappings: [], receipts: [], lines: [], prices: [], loyalty: [],
+    items: [], mappings: [], receipts: [], lines: [], prices: [], loyalty: [], flatmates: [], shares: [], products: [],
     settings: { user_id: USER, monthly_budget: null, weekly_budget: null, second_store_min_saving: 30, pant_mode: 'subtract', updated_at: now() },
   }
 }
@@ -75,6 +78,7 @@ export function memorySource(state: MemoryState = emptyState()): DataSource {
       const saved: ReceiptLine[] = lines.map((l, i) => ({
         discount: 0, shared: false, ...l, id: l.id ?? id(), user_id: USER, receipt_id: receipt.id, position: i, created_at: now(),
       }))
+      s.shares = s.shares.filter((x) => !oldLineIds.has(x.receipt_line_id))
       s.lines = [...s.lines.filter((l) => l.receipt_id !== receipt.id), ...saved]
       if (receipt.status === 'confirmed') {
         s.prices.push(...pricesFromReceipt(receipt, saved).map((p) => ({ ...p, id: id(), user_id: USER, created_at: now() }) as Price))
@@ -85,6 +89,7 @@ export function memorySource(state: MemoryState = emptyState()): DataSource {
       const lineIds = new Set(s.lines.filter((l) => l.receipt_id === rid).map((l) => l.id))
       s.receipts = s.receipts.filter((r) => r.id !== rid)
       s.lines = s.lines.filter((l) => l.receipt_id !== rid)
+      s.shares = s.shares.filter((x) => !lineIds.has(x.receipt_line_id))
       s.prices = s.prices.filter((p) => !p.receipt_line_id || !lineIds.has(p.receipt_line_id))
     },
     uploadReceiptPhoto: async (rid) => `${USER}/${rid}.jpg`,
@@ -115,8 +120,40 @@ export function memorySource(state: MemoryState = emptyState()): DataSource {
         ({ user_id, item_id, chain_id, product_id, price, price_per_unit, source, observed_at }))
     },
     listPriceHistory: async (itemId) => s.prices.filter((p) => p.item_id === itemId).sort((a, b) => a.observed_at.localeCompare(b.observed_at)),
+    listProducts: async () => [...s.products].sort((a, b) => a.name.localeCompare(b.name)),
+    async listProductPrices(itemId) {
+      const best = new Map<string, Price>()
+      const rank = (p: Price) => `${p.source === 'receipt' ? 1 : 0}|${p.observed_at}|${p.created_at}`
+      for (const p of s.prices) {
+        if (!p.product_id || (itemId && p.item_id !== itemId)) continue
+        const k = `${p.product_id}|${p.chain_id}`
+        const cur = best.get(k)
+        if (!cur || rank(p) > rank(cur)) best.set(k, p)
+      }
+      return [...best.values()].map(({ user_id, item_id, chain_id, product_id, price, price_per_unit, source, observed_at }) =>
+        ({ user_id, item_id, chain_id, product_id: product_id!, price, price_per_unit, source, observed_at }))
+    },
     async addApiPrices(prices) {
       s.prices.push(...prices.map((p) => ({ ...p, source: 'api' as const, id: id(), user_id: USER, created_at: now() })))
+    },
+
+    listFlatmates: async () => [...s.flatmates].sort((a, b) => a.name.localeCompare(b.name)),
+    async saveFlatmate(f) {
+      const prev = f.id ? s.flatmates.find((x) => x.id === f.id) : undefined
+      const row: Flatmate = { ...(prev ?? { id: id(), user_id: USER, archived: false }), ...f } as Flatmate
+      s.flatmates = [...s.flatmates.filter((x) => x.id !== row.id), row]
+      return row
+    },
+    listLineShares: async () => s.shares,
+    async setLineShares(lineId, shares) {
+      s.shares = [
+        ...s.shares.filter((x) => x.receipt_line_id !== lineId),
+        ...shares.map((x) => ({ ...x, receipt_line_id: lineId, user_id: USER, settled_at: null })),
+      ]
+      s.lines = s.lines.map((l) => (l.id === lineId ? { ...l, shared: shares.length > 0 } : l))
+    },
+    async settleFlatmate(flatmateId, at) {
+      s.shares = s.shares.map((x) => (x.flatmate_id === flatmateId && (at === null ? x.settled_at !== null : x.settled_at === null) ? { ...x, settled_at: at } : x))
     },
 
     getSettings: async () => s.settings,

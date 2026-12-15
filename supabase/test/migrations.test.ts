@@ -84,3 +84,18 @@ describe('migrazioni', () => {
     ).rejects.toThrow()
   })
 })
+
+describe('v_product_prices', () => {
+  it('un prezzo per prodotto e catena, lo scontrino prima', async () => {
+    const rows = await as(A, async () => {
+      await db.exec(`
+        insert into products (item_id, name, brand, is_store_brand) select id, 'First Price kjøttdeig', 'First Price', true from items where name = 'Macinato';
+        insert into prices (chain_id, item_id, product_id, price, price_per_unit, source, observed_at)
+        select 'kiwi', item_id, id, 40, 100, 'api', current_date from products;
+        insert into prices (chain_id, item_id, product_id, price, price_per_unit, source, observed_at)
+        select 'kiwi', item_id, id, 38, 95, 'api', current_date - 3 from products;`)
+      return db.query<{ price_per_unit: string }>('select price_per_unit from v_product_prices')
+    })
+    expect(rows.rows).toEqual([{ price_per_unit: '100.00' }])
+  })
+})

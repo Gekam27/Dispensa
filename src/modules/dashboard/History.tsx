@@ -116,7 +116,10 @@ function ReceiptLines({ id, d, onDeleted }: { id: string; d: DashData; onDeleted
               </span>
             </div>
           ) : (
-            <button className="d-link d-danger" onClick={() => setConfirm(true)}>Cancella scontrino</button>
+            <div className="d-row">
+              <Link className="d-link" to={`/scontrini/${id}`}>Dettagli e coinquilini</Link>
+              <button className="d-link d-danger" onClick={() => setConfirm(true)}>Cancella scontrino</button>
+            </div>
           )}
         </td></tr>
       </tfoot>

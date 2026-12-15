@@ -12,6 +12,7 @@
 
 import { KassalClient } from '../src/domain/prices/kassalapp.ts'
 import { apiPricesFromBulk, pickCandidates } from '../src/domain/prices/baseline.ts'
+import { isStoreBrand } from '../src/domain/prices/alternatives.ts'
 import type { Chain, Item, Product } from '../src/data/types.ts'
 
 const env = (k: string) => {
@@ -66,7 +67,7 @@ async function main() {
       const created = await db<typeof products>('products?select=id,item_id,ean,pinned', {
         method: 'POST',
         prefer: 'return=representation',
-        body: JSON.stringify(fresh.map((c) => ({ ...c, user_id: USER_ID, item_id: item.id }))),
+        body: JSON.stringify(fresh.map((c) => ({ ...c, user_id: USER_ID, item_id: item.id, is_store_brand: isStoreBrand(c.brand, c.name) }))),
       })
       products = products.concat(created)
       fresh.forEach((c) => knownEans.add(c.ean))
