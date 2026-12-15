@@ -1,0 +1,11 @@
+.deal { display: flex; flex-direction: column; gap: 2px; padding: var(--space-2) 0 var(--space-2) var(--space-3); border-left: 3px solid var(--color-line); }
+.deal-finto, .deal-rincaro { border-left-color: var(--color-danger); }
+.deal-vero, .deal-minimo { border-left-color: var(--color-primary); }
+.verdict { font-size: var(--text-sm); font-weight: 600; white-space: nowrap; }
+.deal-finto .verdict, .deal-rincaro .verdict { color: var(--color-danger); }
+.deal-vero .verdict, .deal-minimo .verdict { color: var(--color-primary); }
+.cassa { border-color: var(--color-warn); }
+.cassa-ok { color: var(--color-muted); }
+.tax { font-size: var(--text-xl); font-weight: 700; font-variant-numeric: tabular-nums; }
+.nav-links { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.tax-ok { color: var(--color-primary); font-weight: 700; }
