@@ -128,7 +128,7 @@ function LineRow({ line: l, doubtful, suggestion, items, onEdit, onDelete, onIte
       </div>
       {l.kind === 'item' && (
         <label className="field">
-          Voce {suggestion?.needsConfirmation && (suggestion.itemId || suggestion.newItem) ? <em>(proposta)</em> : null}
+          Voce {suggestion?.needsConfirmation && (suggestion.itemId || suggestion.newItem) ? <em>({proposalText(suggestion)})</em> : null}
           <select value={value} onChange={(e) => {
             const v = e.target.value
             if (v.startsWith('new:')) onItem({ itemId: null, newItem: suggestion?.newItem ?? { name: v.slice(4), category_id: 'altro', unit: 'pz' } })
@@ -147,6 +147,12 @@ function LineRow({ line: l, doubtful, suggestion, items, onEdit, onDelete, onIte
       {l.flags.length > 0 && <p className="muted small">{l.flags.map(flagText).join(' · ')}</p>}
     </li>
   )
+}
+
+function proposalText(s: Suggestion): string {
+  if (s.source === 'model') return s.like ? `come «${s.like}»` : 'imparata dalle tue scelte'
+  if (s.source === 'semantic') return 'proposta per significato'
+  return 'proposta'
 }
 
 function flagText(f: string): string {

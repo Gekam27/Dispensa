@@ -2,7 +2,8 @@
 import type { DataSource } from '../../data/source'
 import type { Item, Receipt } from '../../data/types'
 import { parseSize } from '../../domain/units'
-import { mappingKey, toSave, withLearnedTerm, type ReviewState } from './engine'
+import { mappingKey, toSave, withLearnedTerm, type Example, type ReviewState } from './engine'
+import { learnFrom } from './learning'
 
 export async function saveReview(ds: DataSource, state: ReviewState, photo: Blob | null, ocrText: string | null): Promise<Receipt> {
   const items = await ds.listItems()
@@ -40,6 +41,9 @@ export async function saveReview(ds: DataSource, state: ReviewState, photo: Blob
 
   const { receipt, lines } = toSave(state, itemIds, { ocr_text: ocrText })
   const saved = await ds.saveReceipt(receipt, lines)
+  // Il modello che impara riceve subito le righe confermate (anche le correzioni alle sue proposte).
+  learnFrom(state.receipt.lines.flatMap((l): Example[] => (l.kind === 'item' && itemIds[l.id]
+    ? [{ name: l.name, itemId: itemIds[l.id]!, chainId: state.receipt.chainId, at: saved.purchased_at }] : [])))
   if (photo) {
     // La foto è utile ma non indispensabile: se il caricamento fallisce lo scontrino resta salvato.
     try {
