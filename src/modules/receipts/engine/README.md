@@ -16,3 +16,15 @@ dentro `line_total` dell'articolo (`discount` è solo informativo).
 
 Gli scontrini in `fixtures/` sono ricostruiti a mano sul formato delle catene: quando arrivano foto vere,
 aggiungile come nuovi casi di test (`<catena>-N.txt` con il testo OCR).
+
+## Scontrini digitali (senza OCR)
+- `pdfText.ts`: pdf.js estrae il testo del PDF e `textLinesFromItems` lo rimette in righe; poi `parseDigital` (stesso parser per catena).
+- Arrivano da: menu Condividi su Android (`share_target` nel manifest → `shareTarget.ts` nel service worker → `?condiviso=1`),
+  file scelto a mano, testo incollato, o `#/scontrini/nuovo?testo=...` da Comandi Rapidi su iPhone.
+
+## Abbinamento che impara
+- `learn.ts`: `LineLearner`, TF-IDF su parole, trigrammi e inizi di parola delle righe già confermate (da `listLineSpend`,
+  copia in localStorage per l'offline). A parità di parole vince la scelta più recente, cioè la tua correzione.
+- `semantic.ts`: facoltativo, modello multilingue nel browser (`semanticModel.ts`, transformers.js + multilingual-e5-small q8,
+  ~120 MB una volta) solo per le righe rimaste senza proposta.
+- Ordine in `suggestItem`: ricordato > parole confermate esatte > modello che impara > simili > dizionario > modello debole > significato.
