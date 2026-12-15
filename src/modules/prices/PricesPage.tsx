@@ -5,6 +5,8 @@ import { formatNOK } from '../../domain/money'
 import { buildPriceTable, cheapestByItem } from '../../domain/prices/baseline'
 import { planShopping, type ListEntry } from '../../domain/prices/shoppingPlan'
 import { useAsync } from '../../ui/hooks'
+import { Alternatives } from './Alternatives'
+import './prices.css'
 
 const LIST_KEY = 'dispensa.lista'
 const CHAINS_KEY = 'dispensa.catene-lista'
@@ -72,6 +74,7 @@ export function PricesPage() {
           })}
         </ul>
       </div>
+      <Alternatives items={itemById} chainById={chainById} />
     </section>
   )
 }

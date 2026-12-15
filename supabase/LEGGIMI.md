@@ -6,7 +6,7 @@
    **North EU (Stockholm)**. Il piano gratuito basta (si mette in pausa dopo una settimana
    senza uso: basta riaprire l'app/dashboard per risvegliarlo).
 2. **SQL Editor › New query**: incolla ed esegui, in ordine, `migrations/0001_schema_base.sql`
-   e poi `migrations/0002_dati_iniziali.sql`. Le migrazioni future si aggiungono con il numero
+   poi `migrations/0002_dati_iniziali.sql` e `migrations/0003_prezzi_prodotto.sql`. Le migrazioni future si aggiungono con il numero
    successivo (0003_…): si eseguono solo quelle nuove.
 3. **Authentication › Users › Add user › Create new user**: la tua email e una password,
    spunta **Auto Confirm User**.
@@ -35,7 +35,7 @@
 | `loyalty_settings` | % di bonus per programma (Trumf, Æ, Coop). |
 | bucket `receipts` | Foto degli scontrini, private, in `<id utente>/<id scontrino>.jpg`. |
 
-Viste: `v_line_spend` (spesa vera per riga: senza pant, al netto del bonus) e
+Viste: `v_product_prices` (ultimo prezzo per prodotto e catena, per le alternative più economiche), `v_line_spend` (spesa vera per riga: senza pant, al netto del bonus) e
 `v_current_prices` (per voce e catena: l'ultimo prezzo da scontrino vince sempre su quello API).
 
 Ogni tabella personale ha `user_id` (di default `auth.uid()`) e RLS: si vede solo il proprio.
