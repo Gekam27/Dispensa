@@ -59,17 +59,21 @@ export function supabaseSource(sb: SupabaseClient): DataSource {
       return { receipt: nums(receipt, RECEIPT_NUMS), lines: lines.map((l) => nums(l, LINE_NUMS)) }
     },
     async saveReceipt(input, lines) {
-      const receipt = nums(ok(await sb.from('receipts').upsert(input).select().single()) as Receipt, RECEIPT_NUMS)
-      // Le righe si riscrivono da capo: più semplice e sicuro di un diff riga per riga.
-      ok(await sb.from('receipt_lines').delete().eq('receipt_id', receipt.id))
-      const saved = lines.length
-        ? (ok(await sb.from('receipt_lines').insert(lines.map((l, i) => ({ ...l, receipt_id: receipt.id, position: i }))).select()) as ReceiptLine[])
-            .map((l) => nums(l, LINE_NUMS))
+      // Id delle righe decisi qui: così i prezzi (che puntano alle righe) partono nella stessa chiamata.
+      const withIds = lines.map((l) => ({ ...l, id: (l as { id?: string }).id ?? crypto.randomUUID() }))
+      const prices = (input.status ?? 'confirmed') === 'confirmed'
+        ? pricesFromReceipt(input, withIds.map((l) => ({ ...l, product_id: l.product_id ?? null, quantity: l.quantity ?? 1, unit_size: l.unit_size ?? null, is_pant: l.is_pant ?? false })))
         : []
-      if (receipt.status === 'confirmed') {
-        const prices = pricesFromReceipt(receipt, saved)
-        if (prices.length) ok(await sb.from('prices').insert(prices))
-      }
+      // Una sola transazione (migrazione 0004): se la rete cade a metà non si perde niente.
+      const res = await sb.rpc('save_receipt', { p_receipt: input, p_lines: withIds, p_prices: prices })
+      if (!res.error) return nums(res.data as Receipt, RECEIPT_NUMS)
+      if (!/save_receipt|PGRST202|function/i.test(res.error.message + ((res.error as { code?: string }).code ?? ''))) throw new Error(res.error.message)
+      // Migrazione 0004 non ancora eseguita: vecchio percorso in più passi.
+      console.warn('save_receipt non trovata: esegui supabase/migrations/0004_salva_scontrino.sql')
+      const receipt = nums(ok(await sb.from('receipts').upsert(input).select().single()) as Receipt, RECEIPT_NUMS)
+      ok(await sb.from('receipt_lines').delete().eq('receipt_id', receipt.id))
+      if (withIds.length) ok(await sb.from('receipt_lines').insert(withIds.map((l, i) => ({ ...l, receipt_id: receipt.id, position: i }))))
+      if (receipt.status === 'confirmed' && prices.length) ok(await sb.from('prices').insert(prices))
       return receipt
     },
     async deleteReceipt(id) {
