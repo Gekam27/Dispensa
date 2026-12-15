@@ -1,5 +1,5 @@
 import type {
-  Category, Chain, CurrentPrice, Item, ItemMapping, LineSpend, LoyaltySetting, NewRow, Price, Receipt,
+  Category, Chain, CurrentPrice, Flatmate, LineShare, Item, ItemMapping, LineSpend, LoyaltySetting, NewRow, Price, Receipt,
   ReceiptLine, UserSettings,
 } from './types'
 
@@ -42,6 +42,14 @@ export interface DataSource {
   listPriceHistory(itemId: string): Promise<Price[]>
   /** Prezzi dall'API esterna (fonte 'api'). */
   addApiPrices(prices: NewRow<Price>[]): Promise<void>
+
+  listFlatmates(): Promise<Flatmate[]>
+  saveFlatmate(f: Pick<Flatmate, 'name'> & Partial<Pick<Flatmate, 'id' | 'archived'>>): Promise<Flatmate>
+  listLineShares(): Promise<LineShare[]>
+  /** Sostituisce le quote di una riga (vuoto = non più condivisa) e aggiorna receipt_lines.shared. */
+  setLineShares(lineId: string, shares: Pick<LineShare, 'flatmate_id' | 'share'>[]): Promise<void>
+  /** Segna come saldate (o non saldate, con null) tutte le quote aperte di un coinquilino. */
+  settleFlatmate(flatmateId: string, at: string | null): Promise<void>
 
   getSettings(): Promise<UserSettings>
   saveSettings(s: Partial<Omit<UserSettings, 'user_id' | 'updated_at'>>): Promise<UserSettings>

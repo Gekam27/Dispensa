@@ -66,3 +66,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .tab { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 0.72rem; color: var(--color-muted); }
 .tab.active { color: var(--color-primary); font-weight: 600; }
 .tab-icon { font-size: 1.3rem; line-height: 1; }
+
+.wrap { flex-wrap: wrap; }
+a.card { color: inherit; }
+.pill { min-height: 36px; padding: 0 var(--space-3); border-radius: 999px; border: 1px solid var(--color-line); background: var(--color-bg); cursor: pointer; }
+.pill.on { background: var(--color-primary); color: var(--color-primary-ink); border-color: transparent; }
+.owed { color: var(--color-warn); font-weight: 600; }
+.mini { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }

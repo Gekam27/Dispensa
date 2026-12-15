@@ -96,6 +96,19 @@ export function supabaseSource(sb: SupabaseClient): DataSource {
       if (prices.length) ok(await sb.from('prices').insert(prices.map((p) => ({ ...p, source: 'api' }))))
     },
 
+    listFlatmates: async () => ok(await sb.from('flatmates').select('*').order('name')),
+    saveFlatmate: async (f) => ok(await sb.from('flatmates').upsert(f).select().single()),
+    listLineShares: async () => (ok(await sb.from('line_shares').select('*')) as never[]).map((x) => nums(x, ['share'])),
+    async setLineShares(lineId, shares) {
+      ok(await sb.from('line_shares').delete().eq('receipt_line_id', lineId))
+      if (shares.length) ok(await sb.from('line_shares').insert(shares.map((x) => ({ ...x, receipt_line_id: lineId }))))
+      ok(await sb.from('receipt_lines').update({ shared: shares.length > 0 }).eq('id', lineId))
+    },
+    async settleFlatmate(flatmateId, at) {
+      const q = sb.from('line_shares').update({ settled_at: at }).eq('flatmate_id', flatmateId)
+      ok(await (at === null ? q.not('settled_at', 'is', null) : q.is('settled_at', null)))
+    },
+
     async getSettings() {
       const row = ok(await sb.from('user_settings').select('*').maybeSingle()) as UserSettings | null
       if (row) return nums(row, SETTINGS_NUMS)
