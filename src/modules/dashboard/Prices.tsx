@@ -1,53 +1,11 @@
-import { useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
-import { getData, type CurrentPrice } from '../../data'
+import { useState } from 'react'
+import { useParams } from 'react-router-dom'
+import { getData } from '../../data'
 import { cheapestFirst } from '../../domain/dashboard'
 import { useAsync } from '../../ui/hooks'
 import { LineChart } from './charts/LineChart'
 import { ago, monthShort, perUnit } from './format'
 import type { DashData } from './useDashboard'
-
-export function PriceList({ d }: { d: DashData }) {
-  const [q, setQ] = useState('')
-  const { data: all } = useAsync(async () => (await getData()).listCurrentPrices(), [])
-  const rows = useMemo(() => {
-    const by = new Map<string, CurrentPrice[]>()
-    for (const p of all ?? []) by.set(p.item_id, [...(by.get(p.item_id) ?? []), p])
-    return d.items.filter((i) => !i.archived && by.has(i.id)).map((item) => ({ item, prices: cheapestFirst(by.get(item.id)!) }))
-  }, [all, d])
-  const needle = q.trim().toLowerCase()
-  const shown = rows.filter((r) => !needle || r.item.name.toLowerCase().includes(needle) || d.categoryName(r.item.category_id).toLowerCase().includes(needle))
-
-  return (
-    <>
-      <input className="d-search" type="search" placeholder="Dove costa meno… (riso, pollo)" value={q} onChange={(e) => setQ(e.target.value)} />
-      {!all ? <p className="muted">Carico…</p> : (
-        <ul className="card d-list">
-          {shown.map(({ item, prices }) => {
-            const best = prices[0], worst = prices[prices.length - 1]
-            return (
-              <li key={item.id}>
-                <Link to={`/statistiche/voce/${item.id}`} className="d-li-link">
-                  <div>
-                    <b>{item.name}</b>
-                    <div className="muted small">{d.categoryName(item.category_id)}
-                      {prices.length > 1 && <> · fino a −{Math.round((1 - best.price_per_unit / worst.price_per_unit) * 100)}% rispetto a {d.chainName(worst.chain_id)}</>}
-                    </div>
-                  </div>
-                  <div className="num d-right">
-                    <span><i className="d-dot" style={{ background: d.chainColor(best.chain_id) }} />{d.chainName(best.chain_id)}</span>
-                    <div className="small">{perUnit(best.price_per_unit, item.unit)}</div>
-                  </div>
-                </Link>
-              </li>
-            )
-          })}
-          {shown.length === 0 && <li className="muted">Nessuna voce con prezzi.</li>}
-        </ul>
-      )}
-    </>
-  )
-}
 
 export function ItemDetail({ d }: { d: DashData }) {
   const { itemId = '' } = useParams()

@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Login } from '../auth/Login'
 import { useSession } from '../auth/useSession'
@@ -21,12 +22,14 @@ export default function App() {
     <HashRouter>
       <div className="app">
         <main className="content">
+          <Suspense fallback={<section className="page"><p className="muted" aria-live="polite">Carico…</p></section>}>
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/impostazioni" element={<Settings />} />
             {MODULES.flatMap((m) => m.routes.map((r) => <Route key={m.id + r.path} path={'/' + r.path} element={r.element} />))}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+          </Suspense>
         </main>
         <TabBar tabs={TABS} />
       </div>

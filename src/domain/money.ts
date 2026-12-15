@@ -1,7 +1,22 @@
 import type { Chain, LoyaltySetting, ReceiptLine, UserSettings } from '../data/types'
 
-const nok = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'NOK', maximumFractionDigits: 2 })
-export const formatNOK = (n: number) => nok.format(n)
+const nok = new Intl.NumberFormat('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+/** "1.378,93 kr": come sugli scontrini norvegesi e come nel resto dell'app. */
+export const formatNOK = (n: number) => `${nok.format(n)} kr`
+
+/** Testo bianco o scuro sopra il colore di una catena, quello che si legge meglio (WCAG). */
+export function inkOn(hex: string | null | undefined): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex ?? '')
+  if (!m) return '#fff'
+  const n = parseInt(m[1], 16)
+  const lin = (c: number) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 }
+  const L = 0.2126 * lin(n >> 16) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255)
+  // contrasto con bianco (1.05/(L+.05)) contro contrasto con quasi nero #1d2420 (L≈0.016)
+  return 1.05 / (L + 0.05) >= (L + 0.05) / 0.066 ? '#fff' : '#1d2420'
+}
+
+/** Stile di un'etichetta catena: colore della catena e testo leggibile. */
+export const chainChip = (color: string | null | undefined) => ({ background: color ?? undefined, color: inkOn(color) })
 
 export const round2 = (n: number) => Math.round(n * 100) / 100
 
