@@ -21,6 +21,11 @@ const SLOTS = ['var(--d-s1)', 'var(--d-s2)', 'var(--d-s3)', 'var(--d-s4)', 'var(
 // Cache breve: passare da una vista all'altra non rifà sei query.
 let cache: { at: number; p: Promise<DashData> } | null = null
 
+/** Da chiamare dopo aver salvato o cancellato uno scontrino: la prossima vista ricarica. */
+export function invalidateDashboard() {
+  cache = null
+}
+
 export function useDashboard() {
   const res = useAsync(() => {
     if (!cache || Date.now() - cache.at > 60_000) cache = { at: Date.now(), p: load() }

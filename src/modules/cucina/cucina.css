@@ -1,0 +1,10 @@
+.kitchen .seg { display: flex; flex-direction: row; gap: var(--space-2); flex-wrap: wrap; }
+.kitchen .seg .pill { display: inline-flex; align-items: center; text-decoration: none; color: inherit; }
+.kitchen .seg .pill.active { background: var(--color-primary); color: var(--color-primary-ink); border-color: transparent; }
+.kitchen h2 { margin: 0; font-size: 1.05rem; }
+.kitchen .tag { font-size: 0.7rem; padding: 1px 8px; border-radius: 999px; background: var(--color-bg); border: 1px solid var(--color-line); color: var(--color-muted); white-space: nowrap; }
+.kitchen .saving, .kitchen .drop { color: var(--color-primary); font-weight: 700; }
+.kitchen .dish { gap: var(--space-2); }
+.kitchen .sub { gap: 2px; padding-left: var(--space-3); border-left: 2px solid var(--color-line); }
+.kitchen .link-btn { margin-left: var(--space-2); background: none; border: 0; padding: 0; color: var(--color-primary); text-decoration: underline; cursor: pointer; font: inherit; }
+.kitchen summary { cursor: pointer; }

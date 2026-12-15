@@ -1,4 +1,4 @@
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { getData, type LineShare } from '../../data'
 import { equalShares, myPart } from '../../domain/flatmates'
 import { formatNOK } from '../../domain/money'
@@ -8,6 +8,7 @@ import { CheckoutCheck } from '../savings/CheckoutCheck'
 /** #/scontrini/:id — righe dello scontrino; ogni riga si può dividere con i coinquilini. */
 export function ReceiptDetail() {
   const { id = '' } = useParams()
+  const navigate = useNavigate()
   const { data, reload } = useAsync(async () => {
     const ds = await getData()
     const [r, chains, flatmates, shares] = await Promise.all([ds.getReceipt(id), ds.listChains(), ds.listFlatmates(), ds.listLineShares()])
@@ -28,6 +29,7 @@ export function ReceiptDetail() {
 
   return (
     <section className="page">
+      <button className="btn-text" onClick={() => navigate(-1)} style={{ alignSelf: 'flex-start' }}>‹ Indietro</button>
       <header className="page-head">
         <h1>{data.chain?.name ?? receipt.chain_id}</h1>
         <strong>{formatNOK(receipt.total)}</strong>
