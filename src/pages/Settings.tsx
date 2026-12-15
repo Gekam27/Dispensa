@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { getData, type LoyaltySetting, type UserSettings } from '../data'
+import { getData, type HomeState, type LoyaltySetting, type UserSettings } from '../data'
 import { supabase, isDemo } from '../lib/supabase'
 import { useAsync } from '../ui/hooks'
 
@@ -15,13 +15,18 @@ const num = (v: string) => (v.trim() === '' ? null : Number(v.replace(',', '.'))
 export function Settings() {
   const { data, reload } = useAsync(async () => {
     const ds = await getData()
-    const [settings, loyalty] = await Promise.all([ds.getSettings(), ds.listLoyalty()])
-    return { settings, loyalty }
+    const [settings, loyalty, home] = await Promise.all([ds.getSettings(), ds.listLoyalty(), ds.getHomeState()])
+    return { settings, loyalty, home }
   }, [])
   const [saved, setSaved] = useState(false)
 
   async function save(patch: Partial<UserSettings>) {
     await (await getData()).saveSettings(patch)
+    setSaved(true)
+    reload()
+  }
+  async function saveHome(patch: Partial<HomeState>) {
+    await (await getData()).saveHomeState(patch)
     setSaved(true)
     reload()
   }
@@ -39,11 +44,21 @@ export function Settings() {
       <h1>Impostazioni</h1>
       <div className="card stack">
         <h2>Budget</h2>
-        <label className="field">Al mese (NOK)
+        <label className="field">Per la spesa, da un Lånekassen all'altro (NOK)
           <input inputMode="decimal" defaultValue={s.monthly_budget ?? ''} onBlur={(e) => save({ monthly_budget: num(e.target.value) })} />
         </label>
         <label className="field">Alla settimana (NOK)
           <input inputMode="decimal" defaultValue={s.weekly_budget ?? ''} onBlur={(e) => save({ weekly_budget: num(e.target.value) })} />
+        </label>
+      </div>
+      <div className="card stack" id="esami">
+        <h2>Lånekassen e esami</h2>
+        <label className="field">Il Lånekassen arriva il giorno (prima, se cade nel weekend o festivo)
+          <input inputMode="numeric" defaultValue={data.home.payday_day}
+            onBlur={(e) => { const n = Math.round(num(e.target.value) ?? 15); if (n >= 1 && n <= 31) saveHome({ payday_day: n }) }} />
+        </label>
+        <label className="field">Modalità esami fino al (Home ridotta all'osso: il numero del giorno e una spesa lampo)
+          <input type="date" defaultValue={data.home.exam_until ?? ''} onChange={(e) => saveHome({ exam_until: e.target.value || null })} />
         </label>
       </div>
       <div className="card stack">

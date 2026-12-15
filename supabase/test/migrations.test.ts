@@ -99,3 +99,16 @@ describe('v_product_prices', () => {
     expect(rows.rows).toEqual([{ price_per_unit: '100.00' }])
   })
 })
+
+describe('home_state', () => {
+  it('un documento per utente, upsert sulla chiave, privato', async () => {
+    await as(A, () => db.exec(`insert into home_state (state) values ('{"payday_day": 20}')
+      on conflict (user_id) do update set state = excluded.state`))
+    await as(A, () => db.exec(`insert into home_state (state) values ('{"payday_day": 15}')
+      on conflict (user_id) do update set state = excluded.state`))
+    const mine = await as(A, () => db.query<{ state: { payday_day: number } }>('select state from home_state'))
+    expect(mine.rows).toEqual([{ state: { payday_day: 15 } }])
+    const theirs = await as(B, () => db.query('select * from home_state'))
+    expect(theirs.rows).toHaveLength(0)
+  })
+})
