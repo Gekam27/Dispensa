@@ -18,6 +18,7 @@ export function Home() {
   return (
     <section className="page">
       {isDemo && <p className="banner">Modalità demo: dati di prova, niente viene salvato.</p>}
+      <h1 className="sr-only">Dispensa</h1>
       {error && <p className="error">Non riesco a caricare i dati: {error.message}</p>}
       {data ? <HomeBody d={data} reload={reload} /> : !error && <p className="muted">Carico…</p>}
     </section>

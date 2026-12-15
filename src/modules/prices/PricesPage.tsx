@@ -7,11 +7,11 @@ import { activeBonuses, isoWeek, remindersFor } from '../../domain/prices/offers
 import { planShopping, type ListEntry, type PlanResult } from '../../domain/prices/shoppingPlan'
 import { localISODate, nextTrippelDay, trippelAdvice, type TrippelDay } from '../../domain/prices/trippelTrumf'
 import { useAsync } from '../../ui/hooks'
+import { readList, writeList } from './shoppingList'
 import { Alternatives } from './Alternatives'
 import { loadPrefs, REMINDERS, savePrefs, type PricePrefs } from './prefs'
 import './prices.css'
 
-const LIST_KEY = 'dispensa.lista'
 const CHAINS_KEY = 'dispensa.catene-lista'
 const UNIT_LABEL = { kg: 'kg', l: 'l', pz: 'pz' } as const
 
@@ -164,14 +164,14 @@ function ShoppingList(props: {
 }) {
   const { items, chains, chainById, itemById, table, minSaving, prefs, trippel, trippelTable, today } = props
   const [done, setDone] = useState(prefs.remindersDone)
-  const [list, setList] = useState<ListEntry[]>(() => stored(LIST_KEY, []))
+  const [list, setList] = useState<ListEntry[]>(readList)
   const [chosen, setChosen] = useState<string[]>(() => stored(CHAINS_KEY, chains.map((c) => c.id)))
   const [pick, setPick] = useState('')
   const [qty, setQty] = useState('1')
 
   const update = (next: ListEntry[]) => {
     setList(next)
-    localStorage.setItem(LIST_KEY, JSON.stringify(next))
+    writeList(next)
   }
   const toggleChain = (id: string) => {
     const next = chosen.includes(id) ? chosen.filter((c) => c !== id) : [...chosen, id]

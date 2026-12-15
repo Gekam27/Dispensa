@@ -4,6 +4,7 @@ import { BarChart } from './charts/BarChart'
 import { HBars } from './charts/HBars'
 import { dayShort, kr, monthLong, monthShort } from './format'
 import type { DashData } from './useDashboard'
+import { Inflation } from './Inflation'
 
 export function Spend({ d }: { d: DashData }) {
   const [period, setPeriod] = useState<Period>('month')
@@ -50,6 +51,7 @@ export function Spend({ d }: { d: DashData }) {
           }))} />
         ) : <p className="muted">Nessuna spesa in questo periodo.</p>}
       </section>
+      <Inflation d={d} />
     </>
   )
 }

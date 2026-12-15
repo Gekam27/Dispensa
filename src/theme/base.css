@@ -47,7 +47,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .btn-primary { background: var(--color-primary); color: var(--color-primary-ink); border-color: transparent; }
 .btn-block { width: 100%; min-height: 52px; }
 .btn:disabled { opacity: 0.6; cursor: default; }
-.btn-danger { background: var(--color-danger); color: #fff; border-color: transparent; }
+.btn-danger { background: var(--color-danger); color: var(--color-primary-ink); border-color: transparent; }
 
 .field { display: flex; flex-direction: column; gap: 4px; font-size: var(--text-sm); color: var(--color-muted); }
 .field input, .field select,
@@ -80,3 +80,4 @@ a.card { color: inherit; }
 .mini { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .queue { border-color: var(--color-warn); }
 .btn-text { background: none; border: 0; color: var(--color-primary); font-weight: 600; padding: 6px 0; cursor: pointer; min-height: 44px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

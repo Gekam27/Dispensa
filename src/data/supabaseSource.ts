@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { BACKUP_TABLES, type BackupTables } from '../domain/backup'
 import { pricesFromReceipt } from '../domain/receiptPrices'
 import type { DataSource, DateRange } from './source'
 import { DEFAULT_HOME_STATE, type HomeState, type Receipt, type ReceiptLine, type UserSettings } from './types'
@@ -59,17 +60,21 @@ export function supabaseSource(sb: SupabaseClient): DataSource {
       return { receipt: nums(receipt, RECEIPT_NUMS), lines: lines.map((l) => nums(l, LINE_NUMS)) }
     },
     async saveReceipt(input, lines) {
-      const receipt = nums(ok(await sb.from('receipts').upsert(input).select().single()) as Receipt, RECEIPT_NUMS)
-      // Le righe si riscrivono da capo: più semplice e sicuro di un diff riga per riga.
-      ok(await sb.from('receipt_lines').delete().eq('receipt_id', receipt.id))
-      const saved = lines.length
-        ? (ok(await sb.from('receipt_lines').insert(lines.map((l, i) => ({ ...l, receipt_id: receipt.id, position: i }))).select()) as ReceiptLine[])
-            .map((l) => nums(l, LINE_NUMS))
+      // Id delle righe decisi qui: così i prezzi (che puntano alle righe) partono nella stessa chiamata.
+      const withIds = lines.map((l) => ({ ...l, id: (l as { id?: string }).id ?? crypto.randomUUID() }))
+      const prices = (input.status ?? 'confirmed') === 'confirmed'
+        ? pricesFromReceipt(input, withIds.map((l) => ({ ...l, product_id: l.product_id ?? null, quantity: l.quantity ?? 1, unit_size: l.unit_size ?? null, is_pant: l.is_pant ?? false })))
         : []
-      if (receipt.status === 'confirmed') {
-        const prices = pricesFromReceipt(receipt, saved)
-        if (prices.length) ok(await sb.from('prices').insert(prices))
-      }
+      // Una sola transazione (migrazione 0006): se la rete cade a metà non si perde niente.
+      const res = await sb.rpc('save_receipt', { p_receipt: input, p_lines: withIds, p_prices: prices })
+      if (!res.error) return nums(res.data as Receipt, RECEIPT_NUMS)
+      if (!/save_receipt|PGRST202|function/i.test(res.error.message + ((res.error as { code?: string }).code ?? ''))) throw new Error(res.error.message)
+      // Migrazione 0006 non ancora eseguita: vecchio percorso in più passi.
+      console.warn('save_receipt non trovata: esegui supabase/migrations/0006_salva_scontrino.sql')
+      const receipt = nums(ok(await sb.from('receipts').upsert(input).select().single()) as Receipt, RECEIPT_NUMS)
+      ok(await sb.from('receipt_lines').delete().eq('receipt_id', receipt.id))
+      if (withIds.length) ok(await sb.from('receipt_lines').insert(withIds.map((l, i) => ({ ...l, receipt_id: receipt.id, position: i }))))
+      if (receipt.status === 'confirmed' && prices.length) ok(await sb.from('prices').insert(prices))
       return receipt
     },
     async deleteReceipt(id) {
@@ -133,6 +138,32 @@ export function supabaseSource(sb: SupabaseClient): DataSource {
     listLoyalty: async () => (ok(await sb.from('loyalty_settings').select('*')) as never[]).map((l) => nums(l, ['percent'])),
     async saveLoyalty(program, percent) {
       ok(await sb.from('loyalty_settings').upsert({ program, percent }))
+    },
+    async exportAll() {
+      const out: BackupTables = {}
+      for (const t of BACKUP_TABLES) {
+        const rows: Record<string, unknown>[] = []
+        // PostgREST dà al massimo 1000 righe per volta: si va a pagine.
+        for (let from = 0; ; from += 1000) {
+          const page = ok(await sb.from(t).select('*').range(from, from + 999)) as Record<string, unknown>[]
+          rows.push(...page)
+          if (page.length < 1000) break
+        }
+        out[t] = rows
+      }
+      return out
+    },
+    async importAll(tables) {
+      let n = 0
+      for (const t of BACKUP_TABLES) {
+        // user_id lo mette il database (auth.uid()): un backup si può ripristinare anche in un progetto nuovo.
+        const rows = (tables[t] ?? []).map(({ user_id: _u, ...rest }) => rest)
+        for (let i = 0; i < rows.length; i += 500) {
+          ok(await sb.from(t).upsert(rows.slice(i, i + 500)))
+        }
+        n += rows.length
+      }
+      return n
     },
     async getHomeState() {
       const row = ok(await sb.from('home_state').select('state').maybeSingle()) as { state: Partial<HomeState> } | null

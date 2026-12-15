@@ -79,3 +79,5 @@
 .d-rank li:first-child { border-top: 0; }
 .d-rank li.best { font-weight: 600; }
 .d-rank-name { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 0; }
+.d-good { color: var(--d-good-ink); }
+.d-bad { color: var(--color-danger); }
