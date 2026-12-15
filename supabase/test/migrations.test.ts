@@ -1,0 +1,86 @@
+// @vitest-environment node
+// Esegue tutte le migrazioni su un Postgres in memoria (PGlite) con un finto Supabase,
+// poi controlla che RLS separi gli utenti e che le viste diano i numeri giusti.
+import { PGlite } from '@electric-sql/pglite'
+import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { beforeAll, describe, expect, it } from 'vitest'
+
+const dir = join(import.meta.dirname, '..', 'migrations')
+const A = '00000000-0000-0000-0000-00000000000a'
+const B = '00000000-0000-0000-0000-00000000000b'
+
+let db: PGlite
+
+async function as<T>(user: string, fn: () => Promise<T>): Promise<T> {
+  await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub', '${user}', false);`)
+  try {
+    return await fn()
+  } finally {
+    await db.exec(`reset role; select set_config('request.jwt.claim.sub', '', false);`)
+  }
+}
+
+beforeAll(async () => {
+  db = new PGlite({ extensions: { pgcrypto } })
+  await db.exec('create extension if not exists pgcrypto;')
+  await db.exec(readFileSync(join(import.meta.dirname, 'supabaseStub.sql'), 'utf8'))
+  for (const f of readdirSync(dir).filter((f) => f.endsWith('.sql')).sort()) {
+    await db.exec(readFileSync(join(dir, f), 'utf8'))
+  }
+  await db.exec(`insert into auth.users values ('${A}'), ('${B}');`)
+}, 60_000)
+
+describe('migrazioni', () => {
+  it('carica catene e categorie', async () => {
+    const chains = await as(A, () => db.query<{ id: string }>('select id from chains order by sort'))
+    expect(chains.rows.map((r) => r.id)).toContain('rema')
+    const cats = await as(A, () => db.query('select id from categories'))
+    expect(cats.rows.length).toBeGreaterThan(5)
+  })
+
+  it('RLS: ogni utente vede solo i suoi dati', async () => {
+    await as(A, () => db.exec(`insert into items (name, unit) values ('Macinato', 'kg')`))
+    const mine = await as(A, () => db.query('select * from items'))
+    const theirs = await as(B, () => db.query('select * from items'))
+    expect(mine.rows).toHaveLength(1)
+    expect(theirs.rows).toHaveLength(0)
+    await expect(
+      as(B, () => db.exec(`insert into items (user_id, name) values ('${A}', 'Intruso')`)),
+    ).rejects.toThrow()
+  })
+
+  it('v_line_spend toglie il pant e applica il bonus fedeltà', async () => {
+    const spend = await as(A, async () => {
+      await db.exec(`
+        insert into loyalty_settings (program, percent) values ('ae', 2);
+        with r as (insert into receipts (chain_id, purchased_at, total) values ('rema', now(), 103) returning id)
+        insert into receipt_lines (receipt_id, raw_name, line_total, is_pant)
+        select id, 'KJØTTDEIG 400G', 100, false from r union all
+        select id, 'PANT', 3, true from r;`)
+      return db.query<{ real_total: string; line_total: string }>('select line_total, real_total from v_line_spend')
+    })
+    expect(spend.rows).toHaveLength(1)
+    expect(Number(spend.rows[0].real_total)).toBe(98)
+  })
+
+  it('v_current_prices: lo scontrino vince sull\'API anche se più vecchio', async () => {
+    const rows = await as(A, async () => {
+      await db.exec(`
+        insert into prices (chain_id, item_id, price, price_per_unit, source, observed_at)
+        select 'kiwi', id, 50, 125, 'receipt', current_date - 10 from items where name = 'Macinato';
+        insert into prices (chain_id, item_id, price, price_per_unit, source, observed_at)
+        select 'kiwi', id, 45, 112.5, 'api', current_date from items where name = 'Macinato';`)
+      return db.query<{ source: string; price_per_unit: string }>('select source, price_per_unit from v_current_prices')
+    })
+    expect(rows.rows).toEqual([{ source: 'receipt', price_per_unit: '125.00' }])
+  })
+
+  it('foto: solo nella propria cartella', async () => {
+    await as(A, () => db.exec(`insert into storage.objects (bucket_id, name) values ('receipts', '${A}/x.jpg')`))
+    await expect(
+      as(A, () => db.exec(`insert into storage.objects (bucket_id, name) values ('receipts', '${B}/x.jpg')`)),
+    ).rejects.toThrow()
+  })
+})

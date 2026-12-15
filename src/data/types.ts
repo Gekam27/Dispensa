@@ -1,0 +1,172 @@
+// Tipi delle tabelle Supabase. Specchio di supabase/migrations: se cambi una colonna lì, cambiala qui.
+export type Unit = 'kg' | 'l' | 'pz'
+export type PriceSource = 'api' | 'receipt'
+export type LoyaltyProgram = 'trumf' | 'ae' | 'coop'
+
+export interface Chain {
+  id: string // slug: 'rema', 'kiwi', ...
+  name: string
+  color: string
+  loyalty_program: LoyaltyProgram | null
+  kassal_code: string | null
+  sort: number
+}
+
+export interface Category {
+  id: string
+  name: string
+  sort: number
+}
+
+/** Voce generica ("macinato", "riso"): l'unità di confronto tra catene. */
+export interface Item {
+  id: string
+  user_id: string
+  name: string
+  category_id: string | null
+  unit: Unit
+  search_terms: string[]
+  archived: boolean
+  created_at: string
+}
+
+export interface Product {
+  id: string
+  user_id: string
+  item_id: string
+  name: string
+  brand: string | null
+  ean: string | null
+  chain_id: string | null
+  is_store_brand: boolean
+  unit_size: number | null
+  unit: Unit | null
+  external_ref: string | null
+  pinned: boolean
+  created_at: string
+}
+
+export interface ItemMapping {
+  id: string
+  user_id: string
+  chain_id: string | null
+  raw_key: string
+  item_id: string
+  product_id: string | null
+  unit_size: number | null
+  unit: Unit | null
+  times_used: number
+  updated_at: string
+}
+
+export interface Receipt {
+  id: string
+  user_id: string
+  chain_id: string
+  purchased_at: string
+  total: number
+  pant: number
+  status: 'draft' | 'confirmed'
+  photo_path: string | null
+  ocr_text: string | null
+  source: 'scan' | 'manual'
+  note: string | null
+  created_at: string
+}
+
+export interface ReceiptLine {
+  id: string
+  user_id: string
+  receipt_id: string
+  position: number
+  raw_name: string
+  item_id: string | null
+  product_id: string | null
+  quantity: number
+  unit_size: number | null
+  unit: Unit | null
+  line_total: number
+  discount: number
+  is_pant: boolean
+  shared: boolean
+  created_at: string
+}
+
+export interface Price {
+  id: string
+  user_id: string
+  chain_id: string
+  item_id: string
+  product_id: string | null
+  price: number
+  price_per_unit: number
+  source: PriceSource
+  observed_at: string // YYYY-MM-DD
+  receipt_line_id: string | null
+  ean: string | null
+  external_ref: string | null
+  created_at: string
+}
+
+export interface Flatmate {
+  id: string
+  user_id: string
+  name: string
+  archived: boolean
+}
+
+export interface LineShare {
+  receipt_line_id: string
+  flatmate_id: string
+  user_id: string
+  share: number
+  settled_at: string | null
+}
+
+export interface UserSettings {
+  user_id: string
+  monthly_budget: number | null
+  weekly_budget: number | null
+  second_store_min_saving: number
+  pant_mode: 'subtract' | 'ignore'
+  updated_at: string
+}
+
+export interface LoyaltySetting {
+  user_id: string
+  program: LoyaltyProgram
+  percent: number
+}
+
+/** Vista v_line_spend: spesa vera per riga (senza pant, al netto del bonus fedeltà). */
+export interface LineSpend {
+  line_id: string
+  user_id: string
+  receipt_id: string
+  chain_id: string
+  purchased_at: string
+  item_id: string | null
+  category_id: string | null
+  raw_name: string
+  quantity: number
+  unit_size: number | null
+  unit: Unit | null
+  line_total: number
+  real_total: number
+  shared: boolean
+}
+
+/** Vista v_current_prices: per voce e catena, l'ultimo prezzo da scontrino, altrimenti da API. */
+export interface CurrentPrice {
+  user_id: string
+  item_id: string
+  chain_id: string
+  product_id: string | null
+  price: number
+  price_per_unit: number
+  source: PriceSource
+  observed_at: string
+}
+
+/** Righe da inserire: i campi che il database riempie da solo diventano facoltativi. */
+export type NewRow<T> = Omit<T, 'id' | 'user_id' | 'created_at'> & Partial<Pick<T & { id: string }, 'id'>>

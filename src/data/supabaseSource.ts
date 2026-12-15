@@ -1,0 +1,114 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { pricesFromReceipt } from '../domain/receiptPrices'
+import type { DataSource, DateRange } from './source'
+import type { Receipt, ReceiptLine, UserSettings } from './types'
+
+/** Errore Supabase → eccezione; dati → valore. */
+function ok<T>(res: { data: T | null; error: { message: string } | null }): T {
+  if (res.error) throw new Error(res.error.message)
+  return res.data as T
+}
+
+/** Postgres restituisce numeric come stringa: li riportiamo a number. */
+function nums<T>(row: T, keys: string[]): T {
+  const r = row as Record<string, unknown>
+  for (const k of keys) if (r[k] != null) r[k] = Number(r[k])
+  return row
+}
+const RECEIPT_NUMS = ['total', 'pant']
+const LINE_NUMS = ['quantity', 'unit_size', 'line_total', 'discount', 'real_total']
+const PRICE_NUMS = ['price', 'price_per_unit']
+const SETTINGS_NUMS = ['monthly_budget', 'weekly_budget', 'second_store_min_saving']
+
+function inRange<Q extends { gte: (c: string, v: string) => Q; lt: (c: string, v: string) => Q }>(q: Q, col: string, r?: DateRange): Q {
+  if (r?.from) q = q.gte(col, r.from)
+  if (r?.to) q = q.lt(col, r.to)
+  return q
+}
+
+export function supabaseSource(sb: SupabaseClient): DataSource {
+  return {
+    kind: 'supabase',
+    listChains: async () => ok(await sb.from('chains').select('*').order('sort')),
+    listCategories: async () => ok(await sb.from('categories').select('*').order('sort')),
+
+    listItems: async () => ok(await sb.from('items').select('*').order('name')),
+    saveItem: async (item) => ok(await sb.from('items').upsert(item).select().single()),
+
+    async findMapping(chainId, key) {
+      const rows = ok(await sb.from('item_mappings').select('*').eq('raw_key', key)
+        .or(`chain_id.eq.${chainId},chain_id.is.null`)) as { chain_id: string | null }[]
+      return (rows.find((r) => r.chain_id === chainId) ?? rows[0] ?? null) as never
+    },
+    async saveMapping(m) {
+      const existing = await this.findMapping(m.chain_id ?? '', m.raw_key)
+      if (existing && existing.chain_id === m.chain_id) {
+        return ok(await sb.from('item_mappings').update({ ...m, times_used: existing.times_used + 1, updated_at: new Date().toISOString() })
+          .eq('id', existing.id).select().single())
+      }
+      return ok(await sb.from('item_mappings').insert(m).select().single())
+    },
+
+    listReceipts: async (range) =>
+      (ok(await inRange(sb.from('receipts').select('*'), 'purchased_at', range).order('purchased_at', { ascending: false })) as Receipt[])
+        .map((r) => nums(r, RECEIPT_NUMS)),
+    async getReceipt(id) {
+      const receipt = ok(await sb.from('receipts').select('*').eq('id', id).maybeSingle()) as Receipt | null
+      if (!receipt) return null
+      const lines = ok(await sb.from('receipt_lines').select('*').eq('receipt_id', id).order('position')) as ReceiptLine[]
+      return { receipt: nums(receipt, RECEIPT_NUMS), lines: lines.map((l) => nums(l, LINE_NUMS)) }
+    },
+    async saveReceipt(input, lines) {
+      const receipt = nums(ok(await sb.from('receipts').upsert(input).select().single()) as Receipt, RECEIPT_NUMS)
+      // Le righe si riscrivono da capo: più semplice e sicuro di un diff riga per riga.
+      ok(await sb.from('receipt_lines').delete().eq('receipt_id', receipt.id))
+      const saved = lines.length
+        ? (ok(await sb.from('receipt_lines').insert(lines.map((l, i) => ({ ...l, receipt_id: receipt.id, position: i }))).select()) as ReceiptLine[])
+            .map((l) => nums(l, LINE_NUMS))
+        : []
+      if (receipt.status === 'confirmed') {
+        const prices = pricesFromReceipt(receipt, saved)
+        if (prices.length) ok(await sb.from('prices').insert(prices))
+      }
+      return receipt
+    },
+    async deleteReceipt(id) {
+      ok(await sb.from('receipts').delete().eq('id', id))
+    },
+    async uploadReceiptPhoto(receiptId, photo) {
+      const { data: { user } } = await sb.auth.getUser()
+      if (!user) throw new Error('Accesso richiesto')
+      const path = `${user.id}/${receiptId}.jpg`
+      ok(await sb.storage.from('receipts').upload(path, photo, { upsert: true, contentType: photo.type || 'image/jpeg' }))
+      return path
+    },
+
+    listLineSpend: async (range) =>
+      (ok(await inRange(sb.from('v_line_spend').select('*'), 'purchased_at', range)) as ReceiptLine[]).map((l) => nums(l, LINE_NUMS)) as never,
+    async listCurrentPrices(itemId) {
+      let q = sb.from('v_current_prices').select('*')
+      if (itemId) q = q.eq('item_id', itemId)
+      return (ok(await q) as never[]).map((p) => nums(p, PRICE_NUMS))
+    },
+    listPriceHistory: async (itemId) =>
+      (ok(await sb.from('prices').select('*').eq('item_id', itemId).order('observed_at')) as never[]).map((p) => nums(p, PRICE_NUMS)),
+    async addApiPrices(prices) {
+      if (prices.length) ok(await sb.from('prices').insert(prices.map((p) => ({ ...p, source: 'api' }))))
+    },
+
+    async getSettings() {
+      const row = ok(await sb.from('user_settings').select('*').maybeSingle()) as UserSettings | null
+      if (row) return nums(row, SETTINGS_NUMS)
+      return nums(ok(await sb.from('user_settings').insert({}).select().single()) as UserSettings, SETTINGS_NUMS)
+    },
+    async saveSettings(s) {
+      await this.getSettings()
+      return nums(ok(await sb.from('user_settings').update({ ...s, updated_at: new Date().toISOString() })
+        .not('user_id', 'is', null).select().single()) as UserSettings, SETTINGS_NUMS)
+    },
+    listLoyalty: async () => (ok(await sb.from('loyalty_settings').select('*')) as never[]).map((l) => nums(l, ['percent'])),
+    async saveLoyalty(program, percent) {
+      ok(await sb.from('loyalty_settings').upsert({ program, percent }))
+    },
+  }
+}

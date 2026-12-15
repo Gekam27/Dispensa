@@ -1,0 +1,7 @@
+import type { AppModule } from './module'
+import { dashboardModule } from '../modules/dashboard'
+import { pricesModule } from '../modules/prices'
+import { receiptsModule } from '../modules/receipts'
+
+/** Registro dei moduli: per aggiungerne uno, importalo qui. */
+export const MODULES: AppModule[] = [receiptsModule, pricesModule, dashboardModule]
