@@ -3,8 +3,9 @@ import { pricesFromReceipt } from '../domain/receiptPrices'
 import type { BackupTables } from '../domain/backup'
 import { CATEGORIES, CHAINS } from './seed'
 import type { DataSource, DateRange } from './source'
+import { DEFAULT_HOME_STATE } from './types'
 import type {
-  CurrentPrice, Flatmate, Item, LineShare, Product, ItemMapping, LineSpend, LoyaltySetting, Price, Receipt, ReceiptLine, UserSettings,
+  CurrentPrice, Flatmate, HomeState, Item, LineShare, Product, ItemMapping, LineSpend, LoyaltySetting, Price, Receipt, ReceiptLine, UserSettings,
 } from './types'
 
 const USER = 'demo-user'
@@ -23,11 +24,12 @@ export interface MemoryState {
   flatmates: Flatmate[]
   shares: LineShare[]
   products: Product[]
+  home: HomeState
 }
 
 export function emptyState(): MemoryState {
   return {
-    items: [], mappings: [], receipts: [], lines: [], prices: [], loyalty: [], flatmates: [], shares: [], products: [],
+    items: [], mappings: [], receipts: [], lines: [], prices: [], loyalty: [], flatmates: [], shares: [], products: [], home: DEFAULT_HOME_STATE,
     settings: { user_id: USER, monthly_budget: null, weekly_budget: null, second_store_min_saving: 30, pant_mode: 'subtract', updated_at: now() },
   }
 }
@@ -169,6 +171,7 @@ export function memorySource(state: MemoryState = emptyState()): DataSource {
     exportAll: async () => structuredClone({
       items: s.items, products: s.products, item_mappings: s.mappings, receipts: s.receipts, receipt_lines: s.lines,
       prices: s.prices, flatmates: s.flatmates, line_shares: s.shares, user_settings: [s.settings], loyalty_settings: s.loyalty,
+      home_state: [{ user_id: USER, state: s.home }],
     }) as unknown as BackupTables,
     async importAll(t) {
       let n = 0
@@ -189,8 +192,15 @@ export function memorySource(state: MemoryState = emptyState()): DataSource {
       s.flatmates = merge(s.flatmates, t.flatmates, byId)
       s.shares = merge(s.shares, t.line_shares, (x) => x.receipt_line_id + x.flatmate_id)
       s.loyalty = merge(s.loyalty, t.loyalty_settings, (x) => x.program)
+      const home = t.home_state?.[0] as { state?: Partial<HomeState> } | undefined
+      if (home?.state) { s.home = { ...s.home, ...home.state }; n++ }
       if (t.user_settings?.[0]) { s.settings = { ...(t.user_settings[0] as unknown as UserSettings), user_id: USER }; n++ }
       return n
+    },
+    getHomeState: async () => s.home,
+    async saveHomeState(patch) {
+      s.home = { ...s.home, ...patch }
+      return s.home
     },
   }
 }

@@ -5,7 +5,7 @@
 /** Tabelle dell'utente, nell'ordine in cui vanno ripristinate (prima ciò a cui le altre puntano). */
 export const BACKUP_TABLES = [
   'items', 'products', 'item_mappings', 'receipts', 'receipt_lines', 'prices',
-  'flatmates', 'line_shares', 'user_settings', 'loyalty_settings',
+  'flatmates', 'line_shares', 'user_settings', 'loyalty_settings', 'home_state',
 ] as const
 export type BackupTable = (typeof BACKUP_TABLES)[number]
 export type BackupTables = Partial<Record<BackupTable, Record<string, unknown>[]>>

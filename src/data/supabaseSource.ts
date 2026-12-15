@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { BACKUP_TABLES, type BackupTables } from '../domain/backup'
 import { pricesFromReceipt } from '../domain/receiptPrices'
 import type { DataSource, DateRange } from './source'
-import type { Receipt, ReceiptLine, UserSettings } from './types'
+import { DEFAULT_HOME_STATE, type HomeState, type Receipt, type ReceiptLine, type UserSettings } from './types'
 
 /** Errore Supabase → eccezione; dati → valore. */
 function ok<T>(res: { data: T | null; error: { message: string } | null }): T {
@@ -69,7 +69,7 @@ export function supabaseSource(sb: SupabaseClient): DataSource {
       const res = await sb.rpc('save_receipt', { p_receipt: input, p_lines: withIds, p_prices: prices })
       if (!res.error) return nums(res.data as Receipt, RECEIPT_NUMS)
       if (!/save_receipt|PGRST202|function/i.test(res.error.message + ((res.error as { code?: string }).code ?? ''))) throw new Error(res.error.message)
-      // Migrazione 0004 non ancora eseguita: vecchio percorso in più passi.
+      // Migrazione 0005 non ancora eseguita: vecchio percorso in più passi.
       console.warn('save_receipt non trovata: esegui supabase/migrations/0005_salva_scontrino.sql')
       const receipt = nums(ok(await sb.from('receipts').upsert(input).select().single()) as Receipt, RECEIPT_NUMS)
       ok(await sb.from('receipt_lines').delete().eq('receipt_id', receipt.id))
@@ -164,6 +164,15 @@ export function supabaseSource(sb: SupabaseClient): DataSource {
         n += rows.length
       }
       return n
+    },
+    async getHomeState() {
+      const row = ok(await sb.from('home_state').select('state').maybeSingle()) as { state: Partial<HomeState> } | null
+      return { ...DEFAULT_HOME_STATE, ...row?.state }
+    },
+    async saveHomeState(patch) {
+      const state = { ...(await this.getHomeState()), ...patch }
+      ok(await sb.from('home_state').upsert({ state, updated_at: new Date().toISOString() }))
+      return state
     },
   }
 }
