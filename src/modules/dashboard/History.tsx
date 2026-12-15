@@ -4,9 +4,9 @@ import { getData } from '../../data'
 import { pricePerUnit } from '../../domain/units'
 import { useAsync } from '../../ui/hooks'
 import { dateTime, kr, kr2, monthLong, perUnit } from './format'
-import type { DashData } from './useDashboard'
+import { invalidateDashboard, type DashData } from './useDashboard'
 
-export function History({ d }: { d: DashData }) {
+export function History({ d, reload }: { d: DashData; reload: () => void }) {
   const [q, setQ] = useState('')
   const [open, setOpen] = useState<string | null>(null)
   const needle = q.trim().toLowerCase()
@@ -41,11 +41,11 @@ export function History({ d }: { d: DashData }) {
 
   return (
     <>
-      <input className="d-search" type="search" placeholder="Cerca prodotto o negozio…" value={q} onChange={(e) => setQ(e.target.value)} />
-      {groups.length === 0 && <p className="muted">Nessuno scontrino trovato.</p>}
+      <input className="d-search" type="search" aria-label="Cerca negli scontrini" placeholder="Cerca prodotto o negozio…" value={q} onChange={(e) => setQ(e.target.value)} />
+      {groups.length === 0 && <p className="muted">{needle ? 'Nessuno scontrino trovato.' : 'Ancora nessuno scontrino: scansionane uno.'}</p>}
       {groups.map((g) => (
         <section key={g.month} className="d-group">
-          <div className="d-row d-group-head"><h3>{g.month}</h3><span className="muted">{kr(g.total)}</span></div>
+          <div className="d-row d-group-head"><h2 className="d-month">{g.month}</h2><span className="muted">{kr(g.total)}</span></div>
           <ul className="card d-list d-receipts">
             {g.ids.map((id) => {
               const r = receipt(id)
@@ -58,7 +58,7 @@ export function History({ d }: { d: DashData }) {
                       <span className="muted small"> · {dateTime(new Date(r.purchased_at))} · {info?.count ?? 0} articoli</span></span>
                     <span className="num">{kr2(info?.spend ?? 0)}</span>
                   </button>
-                  {isOpen && <ReceiptLines id={id} d={d} />}
+                  {isOpen && <ReceiptLines id={id} d={d} onDeleted={() => { setOpen(null); invalidateDashboard(); reload() }} />}
                 </li>
               )
             })}
@@ -69,9 +69,22 @@ export function History({ d }: { d: DashData }) {
   )
 }
 
-function ReceiptLines({ id, d }: { id: string; d: DashData }) {
+function ReceiptLines({ id, d, onDeleted }: { id: string; d: DashData; onDeleted: () => void }) {
   const { data } = useAsync(async () => (await getData()).getReceipt(id), [id])
+  const [confirm, setConfirm] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
   if (!data) return <p className="muted small">Carico…</p>
+  async function remove() {
+    setBusy(true)
+    try {
+      await (await getData()).deleteReceipt(id)
+      onDeleted()
+    } catch (e) {
+      setErr((e as Error).message)
+      setBusy(false)
+    }
+  }
   const pant = data.lines.filter((l) => l.is_pant).reduce((s, l) => s + l.line_total, 0)
   return (
     <table className="d-table">
@@ -91,6 +104,25 @@ function ReceiptLines({ id, d }: { id: string; d: DashData }) {
         })}
         {pant > 0 && <tr><td colSpan={2} className="muted small">Pant {kr2(pant)} escluso dalla spesa (lo riprendi alla macchinetta).</td></tr>}
       </tbody>
+      <tfoot>
+        <tr><td colSpan={2}>
+          {err && <p className="error small" role="alert">Non cancellato: {err}</p>}
+          {confirm ? (
+            <div className="d-row">
+              <span className="small">Cancellare lo scontrino e i suoi prezzi?</span>
+              <span className="row">
+                <button className="btn" onClick={() => setConfirm(false)} disabled={busy}>No</button>
+                <button className="btn btn-danger" onClick={remove} disabled={busy}>{busy ? 'Cancello…' : 'Sì, cancella'}</button>
+              </span>
+            </div>
+          ) : (
+            <div className="d-row">
+              <Link className="d-link" to={`/scontrini/${id}`}>Dettagli e coinquilini</Link>
+              <button className="d-link d-danger" onClick={() => setConfirm(true)}>Cancella scontrino</button>
+            </div>
+          )}
+        </td></tr>
+      </tfoot>
     </table>
   )
 }
