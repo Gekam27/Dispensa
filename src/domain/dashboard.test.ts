@@ -57,3 +57,15 @@ describe('usualQty', () => {
     expect(usualQty([], 'm', 'kg')).toBeNull()
   })
 })
+
+describe('savingsVsUsual', () => {
+  it('confronta col prezzo solito e conta anche quando paghi di più', async () => {
+    const { savingsVsUsual } = await import('./dashboard')
+    const l = (day: string, total: number) => ({ item_id: 'riso', chain_id: 'kiwi', purchased_at: `2026-${day}T10:00:00Z`, line_total: total, quantity: 1, unit_size: 1 })
+    const lines = [l('10-01', 30), l('10-15', 30), l('11-01', 32), l('12-01', 25), l('12-10', 40)]
+    const s = savingsVsUsual(lines, new Date('2026-12-01'), new Date('2027-01-01'))
+    expect(s.compared).toBe(2)
+    expect(s.saved).toBe(5) // 30 di solito, pagato 25
+    expect(s.overpaid).toBe(10) // mediana di 30,30,32,25 = 30 → pagato 40
+  })
+})

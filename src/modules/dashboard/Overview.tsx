@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { getData } from '../../data'
-import { monthProjection, paidLessAlerts, paidPoints, rhythmHints, spendOverTime, usualQty } from '../../domain/dashboard'
+import { monthProjection, paidLessAlerts, paidPoints, rhythmHints, savingsVsUsual, spendOverTime, usualQty } from '../../domain/dashboard'
 import { addToList } from '../prices/shoppingList'
 import { BarChart } from './charts/BarChart'
 import { ago, dayShort, kr, monthLong, perUnit } from './format'
@@ -19,6 +19,8 @@ export function Overview({ d, reload }: { d: DashData; reload: () => void }) {
   const hints = rhythmHints(d.lines, now).slice(0, 6)
   const cheapestByItem = cheapestReceiptChain(d)
   const navigate = useNavigate()
+  const monthSave = savingsVsUsual(d.lines, month.start, month.end)
+  const allSave = savingsVsUsual(d.lines, new Date(0), new Date(now.getTime() + 86_400_000))
 
   function hintsToList() {
     addToList(hints.flatMap((h) => {
@@ -66,6 +68,18 @@ export function Overview({ d, reload }: { d: DashData; reload: () => void }) {
           </>
         ) : <p className="muted small">Previsione a fine mese: {kr(projected)}. Imposta un budget per vedere la barra.</p>}
       </section>
+
+      {allSave.compared > 0 && (
+        <section className="card" aria-labelledby="d-save">
+          <h2 id="d-save">Risparmiato con Dispensa</h2>
+          <div className="d-hero">{kr(monthSave.saved - monthSave.overpaid)} <span className="muted">questo mese</span></div>
+          <p className="small">
+            Rispetto ai prezzi che paghi di solito hai risparmiato <b className="d-good">{kr(monthSave.saved)}</b> dove hai pagato meno
+            e speso <b className="d-bad">{kr(monthSave.overpaid)}</b> in più dove hai pagato di più.
+          </p>
+          <p className="muted small">Da quando usi l'app: {kr(allSave.saved - allSave.overpaid)} su {allSave.compared} articoli confrontati.</p>
+        </section>
+      )}
 
       {hints.length > 0 && (
         <section className="card">
