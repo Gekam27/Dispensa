@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest'
+import type { LineSpend } from '../data/types'
+import { monthProjection, paidLessAlerts, paidPoints, periodStart, rhythmHints, spendBy, spendOverTime } from './dashboard'
+
+const line = (p: Partial<LineSpend>): LineSpend => ({
+  line_id: 'l', user_id: 'u', receipt_id: 'r', chain_id: 'rema', purchased_at: '2026-12-10T12:00:00', item_id: 'riso',
+  category_id: 'pasta-riso', raw_name: 'RIS 1KG', quantity: 1, unit_size: 1, unit: 'kg', line_total: 30, real_total: 30, shared: false, ...p,
+})
+const now = new Date('2026-12-15T18:00:00')
+
+describe('dashboard', () => {
+  it('la settimana parte di lunedì', () => {
+    expect(periodStart(now, 'week').getDay()).toBe(1)
+    expect(periodStart(now, 'week').getDate()).toBe(14)
+  })
+
+  it('somma la spesa vera per mese e per catena', () => {
+    const lines = [line({ real_total: 10 }), line({ chain_id: 'kiwi', real_total: 5 }), line({ purchased_at: '2026-11-30T12:00:00', real_total: 99 })]
+    const months = spendOverTime(lines, 'month', 2, now)
+    expect(months.map((m) => m.total)).toEqual([99, 15])
+    expect(spendBy(lines, 'chain', months[1].start, months[1].end)).toEqual([{ id: 'rema', total: 10 }, { id: 'kiwi', total: 5 }])
+  })
+
+  it('prevede la fine del mese', () => {
+    expect(Math.round(monthProjection(1500, now).projected)).toBe(3100)
+  })
+
+  it('avvisa se 2 settimane fa hai pagato meno', () => {
+    const pts = paidPoints([
+      line({ purchased_at: '2026-12-14T12:00:00', line_total: 36 }),
+      line({ purchased_at: '2026-12-01T12:00:00', chain_id: 'kiwi', line_total: 30 }),
+      line({ purchased_at: '2026-10-01T12:00:00', line_total: 10 }), // troppo vecchio
+    ])
+    const [a] = paidLessAlerts(pts, now)
+    expect(a.better.chain_id).toBe('kiwi')
+    expect(a.saving).toBeCloseTo(1 / 6)
+    expect(paidLessAlerts(pts.slice(0, 1), now)).toEqual([])
+  })
+
+  it('il prezzo al kg tiene conto del formato', () => {
+    expect(paidPoints([line({ quantity: 2, unit_size: 0.4, line_total: 80 })])[0].ppu).toBe(100)
+  })
+
+  it('suggerisce quello che compri di solito', () => {
+    const d = (s: string) => line({ purchased_at: `2026-${s}T12:00:00` })
+    const hints = rhythmHints([d('11-01'), d('11-11'), d('11-21'), d('12-01'), line({ item_id: 'latte', purchased_at: '2026-12-14T12:00:00' })], now)
+    expect(hints).toEqual([{ item_id: 'riso', every: 10, since: 14 }])
+  })
+})

@@ -1,0 +1,96 @@
+import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { getData } from '../../data'
+import { pricePerUnit } from '../../domain/units'
+import { useAsync } from '../../ui/hooks'
+import { dateTime, kr, kr2, monthLong, perUnit } from './format'
+import type { DashData } from './useDashboard'
+
+export function History({ d }: { d: DashData }) {
+  const [q, setQ] = useState('')
+  const [open, setOpen] = useState<string | null>(null)
+  const needle = q.trim().toLowerCase()
+
+  const byReceipt = useMemo(() => {
+    const m = new Map<string, { spend: number; count: number; text: string }>()
+    for (const l of d.lines) {
+      const cur = m.get(l.receipt_id) ?? { spend: 0, count: 0, text: '' }
+      cur.spend += l.real_total
+      cur.count += 1
+      cur.text += ` ${l.raw_name} ${d.item(l.item_id)?.name ?? ''}`.toLowerCase()
+      m.set(l.receipt_id, cur)
+    }
+    return m
+  }, [d])
+
+  const groups = useMemo(() => {
+    const out: { month: string; ids: string[]; total: number }[] = []
+    for (const r of d.receipts) {
+      if (r.status !== 'confirmed') continue
+      const info = byReceipt.get(r.id)
+      if (needle && !info?.text.includes(needle) && !d.chainName(r.chain_id).toLowerCase().includes(needle)) continue
+      const m = monthLong(new Date(r.purchased_at))
+      let g = out[out.length - 1]
+      if (!g || g.month !== m) out.push((g = { month: m, ids: [], total: 0 }))
+      g.ids.push(r.id)
+      g.total += info?.spend ?? 0
+    }
+    return out
+  }, [d, byReceipt, needle])
+  const receipt = (id: string) => d.receipts.find((r) => r.id === id)!
+
+  return (
+    <>
+      <input className="d-search" type="search" placeholder="Cerca prodotto o negozio…" value={q} onChange={(e) => setQ(e.target.value)} />
+      {groups.length === 0 && <p className="muted">Nessuno scontrino trovato.</p>}
+      {groups.map((g) => (
+        <section key={g.month} className="d-group">
+          <div className="d-row d-group-head"><h3>{g.month}</h3><span className="muted">{kr(g.total)}</span></div>
+          <ul className="card d-list d-receipts">
+            {g.ids.map((id) => {
+              const r = receipt(id)
+              const info = byReceipt.get(id)
+              const isOpen = open === id
+              return (
+                <li key={id}>
+                  <button className="d-receipt-head" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : id)}>
+                    <span><i className="d-dot" style={{ background: d.chainColor(r.chain_id) }} /><b>{d.chainName(r.chain_id)}</b>
+                      <span className="muted small"> · {dateTime(new Date(r.purchased_at))} · {info?.count ?? 0} articoli</span></span>
+                    <span className="num">{kr2(info?.spend ?? 0)}</span>
+                  </button>
+                  {isOpen && <ReceiptLines id={id} d={d} />}
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      ))}
+    </>
+  )
+}
+
+function ReceiptLines({ id, d }: { id: string; d: DashData }) {
+  const { data } = useAsync(async () => (await getData()).getReceipt(id), [id])
+  if (!data) return <p className="muted small">Carico…</p>
+  const pant = data.lines.filter((l) => l.is_pant).reduce((s, l) => s + l.line_total, 0)
+  return (
+    <table className="d-table">
+      <tbody>
+        {data.lines.map((l) => {
+          const it = d.item(l.item_id)
+          const ppu = it && !l.is_pant ? pricePerUnit(l.line_total, l.quantity, l.unit_size) : null
+          return (
+            <tr key={l.id} className={l.is_pant ? 'muted' : ''}>
+              <td>
+                {it && !l.is_pant ? <Link to={`/statistiche/voce/${it.id}`}>{it.name}</Link> : l.is_pant ? 'Pant' : <span className="muted">non assegnato</span>}
+                <div className="muted small">{l.quantity > 1 ? `${l.quantity} × ` : ''}{l.raw_name}</div>
+              </td>
+              <td className="num">{kr2(l.line_total)}{ppu !== null && <div className="muted small">{perUnit(ppu, it!.unit)}</div>}</td>
+            </tr>
+          )
+        })}
+        {pant > 0 && <tr><td colSpan={2} className="muted small">Pant {kr2(pant)} escluso dalla spesa (lo riprendi alla macchinetta).</td></tr>}
+      </tbody>
+    </table>
+  )
+}
