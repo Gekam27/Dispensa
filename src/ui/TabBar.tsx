@@ -15,6 +15,7 @@ const ICONS: Record<string, ReactNode> = {
   '/scontrini': svg(<><path d="M6 3.5h12v17l-2-1.3-2 1.3-2-1.3-2 1.3-2-1.3-2 1.3z" /><path d="M9 8.5h6M9 12h6M9 15.5h3.5" /></>),
   '/prezzi': svg(<><path d="M3.8 12.6 11.4 5a2 2 0 0 1 1.4-.6H18a1.6 1.6 0 0 1 1.6 1.6v5.2a2 2 0 0 1-.6 1.4l-7.6 7.6a1.6 1.6 0 0 1-2.3 0l-5.3-5.3a1.6 1.6 0 0 1 0-2.3z" /><circle cx="15.6" cy="8.4" r="1.4" /></>),
   '/statistiche': svg(<><path d="M6 19.5v-6M12 19.5V5.5M18 19.5v-9.5" strokeWidth={2.6} /></>),
+  '/soldi': svg(<><rect x="3.5" y="6" width="17" height="13" rx="2.5" /><path d="M3.5 10h17" /><path d="M15.5 14.5h2" /><path d="M6.5 6 15 3.6a1.5 1.5 0 0 1 1.9 1.1L17.2 6" /></>),
   '/impostazioni': svg(<g fill="currentColor" stroke="none"><circle cx="5.5" cy="12" r="1.9" /><circle cx="12" cy="12" r="1.9" /><circle cx="18.5" cy="12" r="1.9" /></g>),
 }
 

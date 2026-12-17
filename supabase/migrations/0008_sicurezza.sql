@@ -134,3 +134,12 @@ alter default privileges in schema public revoke all on functions from anon;
 update storage.buckets
 set public = false, file_size_limit = 15728640, allowed_mime_types = array['image/*']
 where id = 'receipts';
+
+-- Eccezione: il Comando Rapido dei pagamenti (0009_soldi.sql) deve restare chiamabile senza login.
+-- Così 0008 e 0009 si possono rieseguire in qualsiasi ordine.
+do $$
+begin
+  if to_regprocedure('public.ingest_payment(text,text,text,text,text)') is not null then
+    grant execute on function public.ingest_payment(text,text,text,text,text) to anon;
+  end if;
+end $$;

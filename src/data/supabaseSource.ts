@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { BACKUP_TABLES, type BackupTables } from '../domain/backup'
 import { pricesFromReceipt } from '../domain/receiptPrices'
 import type { DataSource, DateRange } from './source'
-import { DEFAULT_HOME_STATE, type HomeState, type Receipt, type ReceiptLine, type UserSettings } from './types'
+import { DEFAULT_HOME_STATE, type HomeState, type MerchantRule, type Payment, type PaymentKey, type Receipt, type ReceiptLine, type UserSettings } from './types'
 
 /** Errore Supabase → eccezione; dati → valore. */
 function ok<T>(res: { data: T | null; error: { message: string } | null }): T {
@@ -19,7 +19,9 @@ function nums<T>(row: T, keys: string[]): T {
 const RECEIPT_NUMS = ['total', 'pant']
 const LINE_NUMS = ['quantity', 'unit_size', 'line_total', 'discount', 'real_total']
 const PRICE_NUMS = ['price', 'price_per_unit']
-const SETTINGS_NUMS = ['monthly_budget', 'weekly_budget', 'second_store_min_saving']
+const SETTINGS_NUMS = ['monthly_budget', 'total_budget', 'weekly_budget', 'second_store_min_saving']
+
+const PAYMENT_NUMS = ['amount_nok']
 
 function inRange<Q extends { gte: (c: string, v: string) => Q; lt: (c: string, v: string) => Q }>(q: Q, col: string, r?: DateRange): Q {
   if (r?.from) q = q.gte(col, r.from)
@@ -27,7 +29,7 @@ function inRange<Q extends { gte: (c: string, v: string) => Q; lt: (c: string, v
   return q
 }
 
-export function supabaseSource(sb: SupabaseClient): DataSource {
+export function supabaseSource(sb: SupabaseClient, cfg: { url: string; key: string } = { url: '', key: '' }): DataSource {
   return {
     kind: 'supabase',
     listChains: async () => ok(await sb.from('chains').select('*').order('sort')),
@@ -145,6 +147,33 @@ export function supabaseSource(sb: SupabaseClient): DataSource {
     async saveLoyalty(program, percent) {
       ok(await sb.from('loyalty_settings').upsert({ program, percent }))
     },
+    listPayments: async (range) =>
+      (ok(await inRange(sb.from('payments').select('*'), 'paid_at', range).order('paid_at', { ascending: false })) as Payment[])
+        .map((p) => nums(p, PAYMENT_NUMS)),
+    addPayment: async (p) =>
+      nums(ok(await sb.from('payments').insert({ status: 'ok', ...p, source: 'manual' }).select().single()) as Payment, PAYMENT_NUMS),
+    updatePayment: async (id, patch) =>
+      nums(ok(await sb.from('payments').update(patch).eq('id', id).select().single()) as Payment, PAYMENT_NUMS),
+    async deletePayment(id) {
+      ok(await sb.from('payments').delete().eq('id', id))
+    },
+    listMerchantRules: async () => ok(await sb.from('merchant_rules').select('*')) as MerchantRule[],
+    saveMerchantRule: async (r) =>
+      ok(await sb.from('merchant_rules').upsert({ ...r, updated_at: new Date().toISOString() }, { onConflict: 'user_id,merchant_key' }).select().single()) as MerchantRule,
+    createPaymentKey: async (label) => ok(await sb.rpc('create_payment_token', { p_label: label })) as string,
+    listPaymentKeys: async () => ok(await sb.rpc('list_payment_tokens')) as PaymentKey[],
+    async revokePaymentKey(id) {
+      ok(await sb.rpc('revoke_payment_token', { p_id: id }))
+    },
+    async ingestPayment(body) {
+      // Esattamente come il Comando Rapido: senza la sessione dell'utente (ruolo anon), solo apikey publishable.
+      const res = await fetch(`${cfg.url}/rest/v1/rpc/ingest_payment`, {
+        method: 'POST',
+        headers: { apikey: cfg.key, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+      if (!res.ok) throw new Error('rifiutato')
+    },
     async exportAll() {
       const out: BackupTables = {}
       for (const t of BACKUP_TABLES) {
@@ -165,7 +194,8 @@ export function supabaseSource(sb: SupabaseClient): DataSource {
         // user_id lo mette il database (auth.uid()): un backup si può ripristinare anche in un progetto nuovo.
         const rows = (tables[t] ?? []).map(({ user_id: _u, ...rest }) => rest)
         for (let i = 0; i < rows.length; i += 500) {
-          ok(await sb.from(t).upsert(rows.slice(i, i + 500)))
+          // Regole: una per esercente, anche se l'id nel backup è diverso.
+          ok(await sb.from(t).upsert(rows.slice(i, i + 500), t === 'merchant_rules' ? { onConflict: 'user_id,merchant_key' } : undefined))
         }
         n += rows.length
       }

@@ -4,6 +4,7 @@ import type { Item, Receipt } from '../../data/types'
 import { parseSize } from '../../domain/units'
 import { mappingKey, toSave, withLearnedTerm, type Example, type ReviewState } from './engine'
 import { learnFrom } from './learning'
+import { linkReceipt } from '../soldi/link'
 
 export async function saveReview(ds: DataSource, state: ReviewState, photo: Blob | null, ocrText: string | null): Promise<Receipt> {
   const items = await ds.listItems()
@@ -41,6 +42,8 @@ export async function saveReview(ds: DataSource, state: ReviewState, photo: Blob
 
   const { receipt, lines } = toSave(state, itemIds, { ocr_text: ocrText })
   const saved = await ds.saveReceipt(receipt, lines)
+  // Scheda Soldi: se il pagamento Apple Pay della stessa spesa è già arrivato, si abbinano (niente doppio conteggio).
+  await linkReceipt(ds, saved)
   // Il modello che impara riceve subito le righe confermate (anche le correzioni alle sue proposte).
   learnFrom(state.receipt.lines.flatMap((l): Example[] => (l.kind === 'item' && itemIds[l.id]
     ? [{ name: l.name, itemId: itemIds[l.id]!, chainId: state.receipt.chainId, at: saved.purchased_at }] : [])))

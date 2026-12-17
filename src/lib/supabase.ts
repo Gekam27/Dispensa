@@ -8,3 +8,6 @@ export const supabase: SupabaseClient | null =
   url && key ? createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true } }) : null
 
 export const isDemo = supabase === null
+
+/** Indirizzo del progetto e chiave publishable (pubblici per natura): servono anche al Comando Rapido dei pagamenti. */
+export const supabaseConfig = { url: url ?? '', key: key ?? '' }

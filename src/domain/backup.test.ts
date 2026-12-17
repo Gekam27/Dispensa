@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { memorySource } from '../data/memorySource'
 import { demoSource } from '../data/demo'
-import { backupRows, linesCsv, makeBackup, parseBackup } from './backup'
+import { BACKUP_TABLES, backupRows, csvCell, linesCsv, makeBackup, parseBackup } from './backup'
 
 describe('backup', () => {
   it('esporta e ripristina tutto in un archivio vuoto', async () => {
@@ -30,5 +30,30 @@ describe('backup', () => {
       receipt_lines: [{ receipt_id: 'r', position: 0, raw_name: 'MELK; LETT', item_id: 'i', quantity: 1, line_total: 23.5, is_pant: false }],
     }, { chain: () => 'Kiwi', item: () => 'Latte' })
     expect(csv.split('\r\n')[1]).toBe('2026-12-01;Kiwi;"MELK; LETT";Latte;1;23,5;')
+  })
+})
+
+describe('csvCell: niente formule (CSV injection)', () => {
+  it.each([
+    ['=HYPERLINK("http://x","clic")', `"'=HYPERLINK(""http://x"",""clic"")"`],
+    ['+47 123', "'+47 123"],
+    ['-2+3', "'-2+3"],
+    ['@SUM(A1)', "'@SUM(A1)"],
+    ['\tcmd', "'\tcmd"],
+    ['\rcmd', `"'\rcmd"`],
+    ['REMA 1000', 'REMA 1000'],
+    ['a;b', '"a;b"'],
+  ])('%j → %j', (v, out) => expect(csvCell(v)).toBe(out))
+  it('i numeri restano numeri, anche negativi', () => {
+    expect(csvCell(-45.5)).toBe('-45,5')
+    expect(csvCell(12)).toBe('12')
+  })
+})
+
+describe('tabelle del backup', () => {
+  it('pagamenti e regole sì, chiavi dei dispositivi mai', () => {
+    expect(BACKUP_TABLES).toContain('payments')
+    expect(BACKUP_TABLES).toContain('merchant_rules')
+    expect(BACKUP_TABLES.join(' ')).not.toMatch(/token|chiav/)
   })
 })

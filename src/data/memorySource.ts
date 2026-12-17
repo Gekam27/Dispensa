@@ -1,17 +1,29 @@
 import { loyaltyPercent, realPrice } from '../domain/money'
+import { cleanIngest, MAX_KEYS, minuteKey, RATE_PER_DAY, RATE_PER_HOUR } from '../domain/money/ingest'
 import { pricesFromReceipt } from '../domain/receiptPrices'
 import type { BackupTables } from '../domain/backup'
 import { CATEGORIES, CHAINS } from './seed'
 import type { DataSource, DateRange } from './source'
 import { DEFAULT_HOME_STATE } from './types'
 import type {
-  CurrentPrice, Flatmate, HomeState, Item, LineShare, Product, ItemMapping, LineSpend, LoyaltySetting, Price, Receipt, ReceiptLine, UserSettings,
+  CurrentPrice, Flatmate, HomeState, Item, LineShare, MerchantRule, Payment, PaymentKey, Product, ItemMapping, LineSpend, LoyaltySetting, Price,
+  Receipt, ReceiptLine, UserSettings,
 } from './types'
 
 const USER = 'demo-user'
 const now = () => new Date().toISOString()
 const id = () => crypto.randomUUID()
 const inRange = (iso: string, r?: DateRange) => (!r?.from || iso >= r.from) && (!r?.to || iso < r.to)
+
+/** sha256 esadecimale (come sha256() del database): le chiavi in memoria non restano mai in chiaro. */
+async function sha256hex(s: string): Promise<string> {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('')
+}
+const randomHex = (bytes: number) => [...crypto.getRandomValues(new Uint8Array(bytes))].map((b) => b.toString(16).padStart(2, '0')).join('')
+
+/** Chiave di un dispositivo in memoria: come private.payment_tokens, solo l'impronta. */
+export interface MemoryKey extends PaymentKey { hash: string }
 
 export interface MemoryState {
   items: Item[]
@@ -25,12 +37,16 @@ export interface MemoryState {
   shares: LineShare[]
   products: Product[]
   home: HomeState
+  payments: Payment[]
+  rules: MerchantRule[]
+  keys: MemoryKey[]
 }
 
 export function emptyState(): MemoryState {
   return {
     items: [], mappings: [], receipts: [], lines: [], prices: [], loyalty: [], flatmates: [], shares: [], products: [], home: DEFAULT_HOME_STATE,
-    settings: { user_id: USER, monthly_budget: null, weekly_budget: null, second_store_min_saving: 30, pant_mode: 'subtract', updated_at: now() },
+    payments: [], rules: [], keys: [],
+    settings: { user_id: USER, monthly_budget: null, total_budget: null, weekly_budget: null, second_store_min_saving: 30, pant_mode: 'subtract', updated_at: now() },
   }
 }
 
@@ -171,10 +187,78 @@ export function memorySource(state: MemoryState = emptyState()): DataSource {
     async saveLoyalty(program, percent) {
       s.loyalty = [...s.loyalty.filter((l) => l.program !== program), { user_id: USER, program, percent }]
     },
+    listPayments: async (range) => s.payments.filter((p) => inRange(p.paid_at, range)).sort((a, b) => b.paid_at.localeCompare(a.paid_at)),
+    async addPayment(input) {
+      const row: Payment = {
+        id: id(), user_id: USER, amount_raw: null, card: null, category: null, chain_id: null, status: 'ok', flag: null, note: null,
+        receipt_id: null, token_id: null, dedupe_key: null, created_at: now(), ...input, source: 'manual',
+      }
+      s.payments = [...s.payments, row]
+      return row
+    },
+    async updatePayment(pid, patch) {
+      const prev = s.payments.find((p) => p.id === pid)
+      if (!prev) throw new Error('Pagamento non trovato')
+      if (patch.receipt_id && s.payments.some((p) => p.id !== pid && p.receipt_id === patch.receipt_id)) {
+        throw new Error('Scontrino già abbinato a un altro pagamento')
+      }
+      const row = { ...prev, ...patch }
+      s.payments = s.payments.map((p) => (p.id === pid ? row : p))
+      return row
+    },
+    async deletePayment(pid) {
+      s.payments = s.payments.filter((p) => p.id !== pid)
+    },
+    listMerchantRules: async () => s.rules,
+    async saveMerchantRule(r) {
+      const prev = s.rules.find((x) => x.merchant_key === r.merchant_key)
+      const row: MerchantRule = { ...(prev ?? { id: id(), user_id: USER }), ...r, updated_at: now() }
+      s.rules = [...s.rules.filter((x) => x !== prev), row]
+      return row
+    },
+    async createPaymentKey(label) {
+      if (s.keys.filter((k) => !k.revoked_at).length >= MAX_KEYS) throw new Error("Hai già 3 chiavi attive: revocane una prima di crearne un'altra.")
+      const token = 'dsp_' + randomHex(32)
+      s.keys = [...s.keys, { id: id(), label: label.trim().slice(0, 40) || 'iPhone', created_at: now(), last_used_at: null, revoked_at: null, hash: await sha256hex(token) }]
+      return token
+    },
+    listPaymentKeys: async () => [...s.keys]
+      .sort((a, b) => Number(!!a.revoked_at) - Number(!!b.revoked_at) || b.created_at.localeCompare(a.created_at))
+      .map(({ hash: _h, ...k }) => k),
+    async revokePaymentKey(kid) {
+      s.keys = s.keys.map((k) => (k.id === kid && !k.revoked_at ? { ...k, revoked_at: now() } : k))
+    },
+    async ingestPayment(body) {
+      // Stesse regole di public.ingest_payment: un solo errore generico per ogni rifiuto.
+      const rejected = () => new Error('rifiutato')
+      const at = new Date()
+      const c = cleanIngest(body, at)
+      if (!c) throw rejected()
+      const hash = await sha256hex(body.chiave)
+      const key = s.keys.find((k) => k.hash === hash && !k.revoked_at)
+      if (!key) throw rejected()
+      const mine = s.payments.filter((p) => p.token_id === key.id)
+      const since = (ms: number) => mine.filter((p) => Date.parse(p.created_at) > at.getTime() - ms).length
+      if (since(3_600_000) >= RATE_PER_HOUR || since(86_400_000) >= RATE_PER_DAY) throw rejected()
+      const dedupe = await sha256hex(`${body.chiave}|${c.amountRaw ?? ''}|${c.merchant}|${minuteKey(c.at)}`)
+      if (s.payments.some((p) => p.dedupe_key === dedupe)) return
+      const twin = s.payments.some((p) => p.amount_raw === c.amountRaw && p.merchant === c.merchant
+        && Math.abs(Date.parse(p.paid_at) - c.at.getTime()) <= 120_000)
+      s.payments = [...s.payments, {
+        id: id(), user_id: USER, source: 'auto', amount_raw: c.amountRaw, amount_nok: c.amountNok, merchant: c.merchant, card: c.card,
+        paid_at: c.at.toISOString(), category: null, chain_id: null,
+        status: c.amountNok == null || twin ? 'review' : 'new', flag: c.amountNok == null ? 'amount' : twin ? 'duplicate' : null,
+        note: null, receipt_id: null, token_id: key.id, dedupe_key: dedupe, created_at: at.toISOString(),
+      }]
+      s.keys = s.keys.map((k) => (k.id === key.id ? { ...k, last_used_at: at.toISOString() } : k))
+    },
+
     exportAll: async () => structuredClone({
       items: s.items, products: s.products, item_mappings: s.mappings, receipts: s.receipts, receipt_lines: s.lines,
       prices: s.prices, flatmates: s.flatmates, line_shares: s.shares, user_settings: [s.settings], loyalty_settings: s.loyalty,
       home_state: [{ user_id: USER, state: s.home }],
+      // Le chiavi dei dispositivi mai nel backup.
+      payments: s.payments, merchant_rules: s.rules,
     }) as unknown as BackupTables,
     async importAll(t) {
       let n = 0
@@ -195,6 +279,8 @@ export function memorySource(state: MemoryState = emptyState()): DataSource {
       s.flatmates = merge(s.flatmates, t.flatmates, byId)
       s.shares = merge(s.shares, t.line_shares, (x) => x.receipt_line_id + x.flatmate_id)
       s.loyalty = merge(s.loyalty, t.loyalty_settings, (x) => x.program)
+      s.payments = merge(s.payments, t.payments, byId)
+      s.rules = merge(s.rules, t.merchant_rules, (x) => x.merchant_key)
       const home = t.home_state?.[0] as { state?: Partial<HomeState> } | undefined
       if (home?.state) { s.home = { ...s.home, ...home.state }; n++ }
       if (t.user_settings?.[0]) { s.settings = { ...(t.user_settings[0] as unknown as UserSettings), user_id: USER }; n++ }

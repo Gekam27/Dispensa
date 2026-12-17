@@ -11,6 +11,7 @@ const at = (path: string) => render(
       <Route path="/oggi" element={<DashView view="oggi" />} />
       <Route path="/storico" element={<DashView view="storico" />} />
       <Route path="/prezzi" element={<p>pagina prezzi</p>} />
+      <Route path="/soldi/andamento" element={<DashView view="spese" />} />
     </Routes>
   </MemoryRouter>,
 )
@@ -35,7 +36,7 @@ describe('dashboard (dati demo)', () => {
     expect(list.every((e) => e.qty > 0)).toBe(true)
   })
 
-  it('spese divise per catena', async () => {
+  it('spese divise per catena (il vecchio indirizzo /statistiche porta a Soldi › Andamento)', async () => {
     at('/statistiche')
     expect(await screen.findByText('Dove sono andati')).toBeInTheDocument()
     expect(screen.getAllByText('Rema 1000').length).toBeGreaterThan(0)

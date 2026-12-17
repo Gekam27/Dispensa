@@ -40,9 +40,12 @@ export function Settings() {
       <h1>Impostazioni</h1>
       <div className="card stack">
         <h2>Budget</h2>
-        <p className="muted small">Quanto vuoi spendere per la spesa. In Home vedi quanto ti resta al giorno fino a fine mese.</p>
-        <label className="field">Al mese (kr)
+        <p className="muted small">Mese di calendario. La spesa al supermercato decide il numero «al giorno» della Home; il totale vale per tutte le spese in Soldi.</p>
+        <label className="field">Spesa al mese (kr)
           <input inputMode="decimal" defaultValue={s.monthly_budget ?? ''} onBlur={(e) => save({ monthly_budget: num(e.target.value) })} />
+        </label>
+        <label className="field">Tutte le spese al mese (kr) <span className="muted">(Soldi)</span>
+          <input inputMode="decimal" defaultValue={s.total_budget ?? ''} onBlur={(e) => save({ total_budget: num(e.target.value) })} />
         </label>
         <label className="field">Alla settimana (kr, facoltativo)
           <input inputMode="decimal" defaultValue={s.weekly_budget ?? ''} onBlur={(e) => save({ weekly_budget: num(e.target.value) })} />
@@ -67,6 +70,7 @@ export function Settings() {
           Il pant non conta come spesa
         </label>
       </div>
+      <Link className="card row nav-card" to="/soldi/collega"><span className="nav-ico" aria-hidden="true">💳</span><span className="grow">Pagamenti automatici<span className="muted small nav-sub">le spese Apple Pay arrivano da sole in Soldi</span></span><span aria-hidden="true">›</span></Link>
       <BackupCard />
       <Link className="card row nav-card" to="/prezzi/impostazioni"><span className="nav-ico" aria-hidden="true">⏱️</span><span className="grow">Tempo, Trippel-Trumf e bonus per categoria</span><span aria-hidden="true">›</span></Link>
       <Link className="card row nav-card" to="/coinquilini"><span className="nav-ico" aria-hidden="true">👥</span><span className="grow">Coinquilini e chi deve cosa</span><span aria-hidden="true">›</span></Link>

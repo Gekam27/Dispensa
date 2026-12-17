@@ -37,3 +37,53 @@ describe('memorySource coinquilini', () => {
     expect(await ds.listLineShares()).toEqual([])
   })
 })
+
+describe('memorySource pagamenti automatici (simula ingest_payment)', () => {
+  it('con la chiave giusta entra; chiave sbagliata o revocata: rifiutato', async () => {
+    const ds = memorySource()
+    const chiave = await ds.createPaymentKey('iPhone')
+    expect(chiave).toMatch(/^dsp_[0-9a-f]{64}$/)
+    await ds.ingestPayment({ chiave, importo: '312,50 kr', esercente: 'REMA 1000', carta: 'Visa 1234 5678 9012' })
+    const [p] = await ds.listPayments()
+    expect(p).toMatchObject({ source: 'auto', amount_nok: 312.5, merchant: 'REMA 1000', card: 'Visa', status: 'new' })
+    expect((await ds.listPaymentKeys())[0].last_used_at).not.toBeNull()
+    await expect(ds.ingestPayment({ chiave: 'dsp_' + '1'.repeat(64), importo: '1', esercente: 'X' })).rejects.toThrow('rifiutato')
+    await ds.revokePaymentKey((await ds.listPaymentKeys())[0].id)
+    await expect(ds.ingestPayment({ chiave, importo: '1', esercente: 'X' })).rejects.toThrow('rifiutato')
+    expect(await ds.listPayments()).toHaveLength(1)
+  })
+
+  it('doppio scatto: lo stesso minuto si ignora, entro 2 minuti diventa "possibile doppione"', async () => {
+    const ds = memorySource()
+    const chiave = await ds.createPaymentKey('iPhone')
+    const t = new Date(Date.now() - 5 * 60_000)
+    t.setSeconds(5)
+    const body = { chiave, importo: '39 kr', esercente: 'Espresso House', quando: t.toISOString() }
+    await ds.ingestPayment(body)
+    await ds.ingestPayment({ ...body, quando: new Date(t.getTime() + 20_000).toISOString() })
+    await ds.ingestPayment({ ...body, quando: new Date(t.getTime() + 90_000).toISOString() })
+    const rows = (await ds.listPayments()).sort((a, b) => a.paid_at.localeCompare(b.paid_at))
+    expect(rows.map((r) => [r.status, r.flag])).toEqual([['new', null], ['review', 'duplicate']])
+  })
+
+  it('importo in valuta: da sistemare, mai perso', async () => {
+    const ds = memorySource()
+    const chiave = await ds.createPaymentKey('iPhone')
+    await ds.ingestPayment({ chiave, importo: '12,50 EUR', esercente: 'Ryanair' })
+    expect((await ds.listPayments())[0]).toMatchObject({ amount_raw: '12,50 EUR', amount_nok: null, status: 'review', flag: 'amount' })
+  })
+
+  it('al massimo 3 chiavi attive; nel backup pagamenti e regole ma mai le chiavi', async () => {
+    const ds = memorySource()
+    const chiavi = [await ds.createPaymentKey('a'), await ds.createPaymentKey('b'), await ds.createPaymentKey('c')]
+    await expect(ds.createPaymentKey('d')).rejects.toThrow(/3 chiavi/)
+    await ds.ingestPayment({ chiave: chiavi[0], importo: '10 kr', esercente: 'AtB' })
+    await ds.saveMerchantRule({ merchant_key: 'atb', category: 'trasporti', chain_id: null })
+    const backup = await ds.exportAll()
+    expect(backup.payments).toHaveLength(1)
+    expect(backup.merchant_rules).toHaveLength(1)
+    const text = JSON.stringify(backup)
+    for (const k of chiavi) expect(text).not.toContain(k.slice(4))
+    expect(Object.keys(backup).join(' ')).not.toMatch(/key|token|chiav/)
+  })
+})
