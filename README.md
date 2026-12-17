@@ -100,7 +100,7 @@ Regole per chi scrive un modulo:
 ## Backup
 
 - **Dall'app**: Altro › Backup. Scarica tutto in JSON (ripristinabile da lì, anche in un progetto Supabase nuovo: aggiunge o aggiorna, non cancella) oppure gli articoli in CSV per Excel/Numbers.
-- **Automatico**: il workflow `backup.yml` ogni lunedì scarica i dati con gli stessi secret del sync prezzi (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `DISPENSA_USER_ID`) e li lascia come artifact per 90 giorni (Actions › Backup settimanale › dispensa-backup). Toccare il database ogni settimana evita anche la pausa del piano gratuito.
+- **Automatico**: il workflow `backup.yml` ogni lunedì scarica i dati con gli stessi secret del sync prezzi (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `DISPENSA_USER_ID`). La repo è pubblica, quindi il file viene caricato come artifact **solo cifrato**: crea una coppia di chiavi con `age-keygen -o dispensa-backup.key` sul tuo computer, metti la riga `public key: age1…` nel secret `BACKUP_AGE_RECIPIENT` e tieni il file `.key` solo per te (per aprire il backup: `age -d -i dispensa-backup.key file.json.age > backup.json`). Senza quel secret il job tocca solo il database, che evita la pausa del piano gratuito, e non carica niente.
 
 ## Regole di dominio
 
