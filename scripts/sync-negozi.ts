@@ -55,7 +55,12 @@ async function main() {
   console.log(`Negozi entro ${km} km: ${found.length}, salvati ${rows.length}.${skipped.length ? ` Catene ignorate: ${skipped.join(', ')}.` : ''}`)
 }
 
+// I log di Actions in una repo pubblica li legge chiunque: niente id, coordinate o dati della dispensa.
 main().catch((e) => {
-  console.error(e)
+  const msg = e instanceof Error ? e.message : String(e)
+  console.error(msg
+    .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '<id>')
+    .replace(/-?\d{1,3}\.\d{3,}/g, '<coord>')
+    .slice(0, 300))
   process.exit(1)
 })

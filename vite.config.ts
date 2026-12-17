@@ -1,14 +1,55 @@
 import react from '@vitejs/plugin-react'
+import { readFileSync } from 'node:fs'
+import { loadEnv, type Plugin } from 'vite'
 import { configDefaults, defineConfig } from 'vitest/config'
 import { VitePWA } from 'vite-plugin-pwa'
 import pkg from './package.json' with { type: 'json' }
 
+// Content-Security-Policy nella pagina (GitHub Pages non permette header): il browser carica codice
+// solo dal sito stesso e parla solo con i servizi che l'app usa davvero. Se un giorno entrasse
+// del codice ostile (XSS), non potrebbe mandare i dati altrove né caricare altri script.
+function csp(mode: string): Plugin {
+  const env = loadEnv(mode, process.cwd(), 'VITE_')
+  const supabase = env.VITE_SUPABASE_URL ? new URL(env.VITE_SUPABASE_URL) : null
+  // transformers.js (abbinamento per significato, facoltativo) scarica il motore onnx da jsDelivr:
+  // solo quella versione esatta di quel pacchetto.
+  const ortVersion = JSON.parse(readFileSync('node_modules/onnxruntime-web/package.json', 'utf8')).version as string
+  const ort = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ortVersion}/dist/`
+  const policy = {
+    'default-src': ["'self'"],
+    'script-src': ["'self'", "'wasm-unsafe-eval'", ort],
+    'worker-src': ["'self'", 'blob:'],
+    'connect-src': [
+      "'self'", 'blob:', 'data:',
+      ...(supabase ? [supabase.origin, `wss://${supabase.host}`] : []),
+      'https://generativelanguage.googleapis.com', // Gemini, solo se l'utente mette la sua chiave
+      'https://data.ssb.no', // la tua inflazione
+      'https://huggingface.co', 'https://*.huggingface.co', 'https://*.hf.co', // modello per significato
+      ort,
+    ],
+    'img-src': ["'self'", 'data:', 'blob:'],
+    'style-src': ["'self'", "'unsafe-inline'"],
+    'font-src': ["'self'", 'data:'],
+    'manifest-src': ["'self'"],
+    'object-src': ["'none'"],
+    'base-uri': ["'self'"],
+    'form-action': ["'self'"],
+  }
+  const content = Object.entries(policy).map(([k, v]) => `${k} ${v.join(' ')}`).join('; ')
+  return {
+    name: 'dispensa-csp',
+    apply: 'build',
+    transformIndexHtml: () => [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content }, injectTo: 'head-prepend' }],
+  }
+}
+
 // base relativo: funziona sia su GitHub Pages (/dispensa/) sia alla radice di un dominio.
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   base: './',
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   plugins: [
     react(),
+    csp(mode),
     VitePWA({
       strategies: 'injectManifest',
       srcDir: 'src/sw',
@@ -54,4 +95,4 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     exclude: [...configDefaults.exclude, 'e2e/**'],
   },
-})
+}))

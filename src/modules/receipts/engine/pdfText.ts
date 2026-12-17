@@ -44,7 +44,11 @@ export async function extractPdfText(file: Blob): Promise<string[]> {
   const pdfjs = await import('pdfjs-dist')
   const { default: workerUrl } = await import('pdfjs-dist/build/pdf.worker.min.mjs?url')
   pdfjs.GlobalWorkerOptions.workerSrc = workerUrl
-  const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) })
+  const task = pdfjs.getDocument({
+    data: new Uint8Array(await file.arrayBuffer()),
+    // Un PDF arriva da fuori (menu Condividi): niente moduli XFA (form dinamici), solo il testo.
+    enableXfa: false,
+  })
   const doc = await task.promise
   try {
     const lines: string[] = []
