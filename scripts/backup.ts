@@ -1,6 +1,6 @@
 // Backup settimanale da GitHub Actions: scarica tutte le tabelle dell'utente in un JSON
 // (stesso formato del pulsante in Impostazioni, ripristinabile dall'app) e lo salva come
-// artifact del workflow (repo privato, 90 giorni). Toccare il database ogni settimana
+// artifact del workflow, ma solo cifrato con age (la repo è pubblica: vedi backup.yml). Toccare il database ogni settimana
 // evita anche che il piano gratuito di Supabase metta in pausa il progetto.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { BACKUP_TABLES, backupRows, makeBackup, type BackupTables } from '../src/domain/backup.ts'
