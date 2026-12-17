@@ -1,18 +1,22 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { getData, type Chain, type Item } from '../../data'
+import { getData, type Chain, type Item, type Unit } from '../../data'
+import { INGREDIENTS } from '../../domain/cucina/catalog'
+import { matchIngredients } from '../../domain/cucina/prices'
 import { chainChip, formatNOK } from '../../domain/money'
 import { buildPriceTable, cheapestByItem, type PriceTable } from '../../domain/prices/baseline'
 import { activeBonuses, isoWeek, remindersFor } from '../../domain/prices/offers'
 import { planShopping, type ListEntry, type PlanResult } from '../../domain/prices/shoppingPlan'
 import { localISODate, nextTrippelDay, trippelAdvice, type TrippelDay } from '../../domain/prices/trippelTrumf'
 import { useAsync } from '../../ui/hooks'
+import { SearchPicker } from '../../ui/SearchPicker'
 import { readList, writeList } from './shoppingList'
 import { Alternatives } from './Alternatives'
 import { loadPrefs, REMINDERS, savePrefs, type PricePrefs } from './prefs'
 import './prices.css'
 
 const CHAINS_KEY = 'dispensa.catene-lista'
+const ING = 'ing:'
 const UNIT_LABEL = { kg: 'kg', l: 'l', pz: 'pz' } as const
 
 function stored<T>(key: string, fallback: T): T {
@@ -163,7 +167,12 @@ function ShoppingList(props: {
   trippelTable: PriceTable
   today: string
 }) {
-  const { items, chains, chainById, itemById, table, minSaving, prefs, trippel, trippelTable, today } = props
+  const { chains, chainById, table, minSaving, prefs, trippel, trippelTable, today } = props
+  // Voci create qui dalla ricerca: entrano subito nella lista senza ricaricare la pagina.
+  const [extra, setExtra] = useState<Item[]>([])
+  const items = useMemo(() => [...props.items, ...extra], [props.items, extra])
+  const itemById = useMemo(() => new Map([...props.itemById, ...extra.map((i) => [i.id, i] as const)]), [props.itemById, extra])
+  const [creating, setCreating] = useState<{ name: string; unit: Unit; nor: string } | null>(null)
   const [done, setDone] = useState(prefs.remindersDone)
   const [list, setList] = useState<ListEntry[]>(readList)
   const [chosen, setChosen] = useState<string[]>(() => stored(CHAINS_KEY, chains.map((c) => c.id)))
@@ -202,6 +211,42 @@ function ShoppingList(props: {
     setDone(next)
   }
 
+  const pickOptions = useMemo(() => {
+    const mine = items.map((i) => ({ id: i.id, label: i.name, hint: UNIT_LABEL[i.unit], keywords: i.search_terms }))
+    // Ingredienti comuni che non hai ancora come voce (riso, latte…): sceglierli crea la voce.
+    const have = new Set(matchIngredients(items).keys())
+    const names = new Set(items.map((i) => i.name.toLowerCase()))
+    const more = INGREDIENTS.filter((g) => !have.has(g.id) && !names.has(g.name.toLowerCase())).map((g) => ({
+      id: `${ING}${g.id}`, label: g.name, hint: `${UNIT_LABEL[g.unit]} · nuova`, keywords: [...g.aliases, ...g.nor],
+    }))
+    return [...mine, ...more]
+  }, [items])
+
+  async function createItem(input: { name: string; category_id: string; unit: Unit; search_terms: string[] }) {
+    const ds = await getData()
+    const it = await ds.saveItem({ ...input, archived: false })
+    setExtra((x) => [...x, it])
+    setPick(it.id)
+  }
+
+  function onPick(id: string) {
+    if (!id.startsWith(ING)) return setPick(id)
+    const g = INGREDIENTS.find((x) => `${ING}${x.id}` === id)
+    if (g) void createItem({ name: g.name, category_id: g.category, unit: g.unit, search_terms: g.nor })
+  }
+
+  function confirmCreate() {
+    if (!creating?.name.trim()) return
+    const name = creating.name.trim()
+    void createItem({
+      name: name[0].toUpperCase() + name.slice(1),
+      category_id: 'altro',
+      unit: creating.unit,
+      search_terms: creating.nor.split(',').map((t) => t.trim()).filter(Boolean),
+    })
+    setCreating(null)
+  }
+
   function add() {
     const n = Number(qty.replace(',', '.'))
     if (!pick || !(n > 0)) return
@@ -214,10 +259,43 @@ function ShoppingList(props: {
     <div className="card stack">
       <h2>Lista della spesa</h2>
       <form className="stack" style={{ gap: 8 }} onSubmit={(e) => { e.preventDefault(); add() }}>
-        <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label="Voce">
-          <option value="">Aggiungi una voce…</option>
-          {items.map((i) => <option key={i.id} value={i.id}>{i.name} ({UNIT_LABEL[i.unit]})</option>)}
-        </select>
+        <SearchPicker
+          label="Voce"
+          placeholder="Cerca una voce (es. an → ananas)…"
+          options={pickOptions}
+          value={pick}
+          onChange={onPick}
+          footer={(query, close) => (
+            <li>
+              <button type="button" tabIndex={-1} onMouseDown={(e) => e.preventDefault()} onClick={() => {
+                setCreating({ name: query.trim(), unit: 'kg', nor: '' })
+                close()
+              }}>
+                + Nuova voce{query.trim() ? ` «${query.trim()}»` : '…'}
+              </button>
+            </li>
+          )}
+        />
+        {creating && (
+          <div className="stack new-voce" style={{ gap: 8 }}>
+            <strong className="small">Nuova voce</strong>
+            <input aria-label="Nome della nuova voce" placeholder="Nome (es. riso)" value={creating.name} onChange={(e) => setCreating({ ...creating, name: e.target.value })} />
+            <div className="row">
+              <span className="small muted">Confronta i prezzi al</span>
+              {(['kg', 'l', 'pz'] as const).map((u) => (
+                <label key={u} className="check small">
+                  <input type="radio" name="unit" checked={creating.unit === u} onChange={() => setCreating({ ...creating, unit: u })} /> {u}
+                </label>
+              ))}
+            </div>
+            <input aria-label="Nome in norvegese" placeholder="In negozio si chiama… (es. ris), facoltativo" value={creating.nor} onChange={(e) => setCreating({ ...creating, nor: e.target.value })} />
+            <p className="muted small">Col nome norvegese l'aggiornamento prezzi la cerca anche online; altrimenti il prezzo arriva dal primo scontrino.</p>
+            <div className="row">
+              <button type="button" className="btn btn-primary" disabled={!creating.name.trim()} onClick={confirmCreate}>Crea voce</button>
+              <button type="button" className="btn" onClick={() => setCreating(null)}>Annulla</button>
+            </div>
+          </div>
+        )}
         <div className="row">
           <input className="grow" inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} aria-label={`Quantità${pick && itemById.get(pick) ? ' in ' + UNIT_LABEL[itemById.get(pick)!.unit] : ''}`} />
           <button className="btn btn-primary" disabled={!pick}>Aggiungi</button>
