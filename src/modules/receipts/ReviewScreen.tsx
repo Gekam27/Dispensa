@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { getData, type Chain, type Item } from '../../data'
 import { formatNOK } from '../../domain/money'
 import { useAsync } from '../../ui/hooks'
+import { SearchPicker } from '../../ui/SearchPicker'
 import {
   acceptMismatch, addLine, confirmSuggestions, deleteLine, editLine, setChain, setDate, setItem, setPrintedTotal,
   UNKNOWN_CHAIN, type LineKind, type ParsedLine, type ReviewState, type Suggestion,
@@ -127,22 +128,33 @@ function LineRow({ line: l, doubtful, suggestion, items, onEdit, onDelete, onIte
         {l.discount < 0 && <span className="muted">sconto {l.discount.toFixed(2)}</span>}
       </div>
       {l.kind === 'item' && (
-        <label className="field">
+        <div className="field">
           Voce {suggestion?.needsConfirmation && (suggestion.itemId || suggestion.newItem) ? <em>({proposalText(suggestion)})</em> : null}
-          <select value={value} onChange={(e) => {
-            const v = e.target.value
-            if (v.startsWith('new:')) onItem({ itemId: null, newItem: suggestion?.newItem ?? { name: v.slice(4), category_id: 'altro', unit: 'pz' } })
-            else if (v === '+') {
-              const name = prompt('Nome della nuova voce (es. macinato, riso)')?.trim()
-              if (name) onItem({ itemId: null, newItem: { name: name[0].toUpperCase() + name.slice(1), category_id: 'altro', unit: 'pz' } })
-            } else onItem({ itemId: v || null })
-          }}>
-            <option value="">— scegli —</option>
-            {suggestion?.newItem && !suggestion.itemId && <option value={`new:${suggestion.newItem.name}`}>Nuova: {suggestion.newItem.name}</option>}
-            {items.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
-            <option value="+">+ Nuova voce…</option>
-          </select>
-        </label>
+          <SearchPicker
+            label="Voce"
+            placeholder="Cerca una voce…"
+            options={[
+              ...(suggestion?.newItem && !suggestion.itemId ? [{ id: `new:${suggestion.newItem.name}`, label: `Nuova: ${suggestion.newItem.name}` }] : []),
+              ...items.map((i) => ({ id: i.id, label: i.name, keywords: i.search_terms })),
+            ]}
+            value={value}
+            onChange={(v) => {
+              if (v.startsWith('new:')) onItem({ itemId: null, newItem: suggestion?.newItem ?? { name: v.slice(4), category_id: 'altro', unit: 'pz' } })
+              else onItem({ itemId: v || null })
+            }}
+            footer={(query, close) => (
+              <li>
+                <button type="button" tabIndex={-1} onMouseDown={(e) => e.preventDefault()} onClick={() => {
+                  const name = (query.trim() || prompt('Nome della nuova voce (es. macinato, riso)')?.trim()) ?? ''
+                  close()
+                  if (name) onItem({ itemId: null, newItem: { name: name[0].toUpperCase() + name.slice(1), category_id: 'altro', unit: 'pz' } })
+                }}>
+                  + Nuova voce{query.trim() ? ` «${query.trim()}»` : '…'}
+                </button>
+              </li>
+            )}
+          />
+        </div>
       )}
       {l.flags.length > 0 && <p className="muted small">{l.flags.map(flagText).join(' · ')}</p>}
     </li>

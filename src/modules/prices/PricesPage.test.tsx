@@ -8,13 +8,33 @@ describe('PricesPage', () => {
     localStorage.clear()
     render(<MemoryRouter><PricesPage /></MemoryRouter>)
     expect(await screen.findByText('Dove costa meno')).toBeInTheDocument()
-    const select = screen.getByLabelText('Voce') as HTMLSelectElement
-    expect(select.options.length).toBeGreaterThan(1)
-    fireEvent.change(select, { target: { value: select.options[1].value } })
+    const search = screen.getByRole('combobox', { name: 'Voce' })
+    fireEvent.focus(search)
+    const all = screen.getAllByRole('option')
+    expect(all.length).toBeGreaterThan(1)
+    const first = all[0].textContent!.replace(/ \(.*\)$/, '')
+    fireEvent.change(search, { target: { value: first.slice(0, 2) } })
+    expect(screen.getAllByRole('option')[0]).toHaveTextContent(first.slice(0, 2))
+    fireEvent.keyDown(search, { key: 'Enter' })
     fireEvent.click(screen.getByText('Aggiungi'))
     const card = screen.getByText('Lista della spesa').closest('.card') as HTMLElement
     expect(within(card).getByText('Totale')).toBeInTheDocument()
     expect(within(card).getByText(/negozio/)).toBeInTheDocument()
+  })
+})
+
+describe('Lista della spesa: voci nuove', () => {
+  it('crea una voce che non c\'è scrivendola nella ricerca', async () => {
+    localStorage.clear()
+    render(<MemoryRouter><PricesPage /></MemoryRouter>)
+    const search = await screen.findByRole('combobox', { name: 'Voce' })
+    fireEvent.focus(search)
+    fireEvent.change(search, { target: { value: 'Tahini' } })
+    fireEvent.click(screen.getByText('+ Nuova voce «Tahini»'))
+    fireEvent.click(screen.getByText('Crea voce'))
+    expect(await screen.findByDisplayValue('Tahini (kg)')).toBeInTheDocument()
+    fireEvent.click(within(search.closest('.card') as HTMLElement).getByText('Aggiungi'))
+    expect(await screen.findByText(/Senza prezzo: Tahini/)).toBeInTheDocument()
   })
 })
 
