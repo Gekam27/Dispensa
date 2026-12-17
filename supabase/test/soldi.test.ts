@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Migrazione 0008 (Soldi, pagamenti automatici): sicurezza dell'ingresso senza login e dei permessi.
+// Migrazione 0009 (Soldi, pagamenti automatici): sicurezza dell'ingresso senza login e dei permessi.
 import { PGlite } from '@electric-sql/pglite'
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto'
 import { readdirSync, readFileSync } from 'node:fs'
@@ -52,11 +52,11 @@ beforeAll(async () => {
     await db.exec(readFileSync(join(dir, f), 'utf8'))
   }
   // Rieseguibile: la seconda volta non deve dare errori.
-  await db.exec(readFileSync(join(dir, '0008_soldi.sql'), 'utf8'))
+  await db.exec(readFileSync(join(dir, '0009_soldi.sql'), 'utf8'))
   await db.exec(`insert into auth.users values ('${A}'), ('${B}'), ('${C}');`)
 }, 60_000)
 
-describe('0008: importo', () => {
+describe('0009: importo', () => {
   it('private.parse_amount dà gli stessi numeri di parseAmount (TS)', async () => {
     for (const [raw, nok] of AMOUNT_CASES) {
       const r = await db.query<{ n: string | null }>('select private.parse_amount($1) as n', [raw])
@@ -65,7 +65,7 @@ describe('0008: importo', () => {
   })
 })
 
-describe('0008: chiavi', () => {
+describe('0009: chiavi', () => {
   it('chiave dsp_ + 64 esadecimali, nel database solo l\'impronta', async () => {
     const t = await newToken(A)
     expect(t).toMatch(/^dsp_[0-9a-f]{64}$/)
@@ -104,7 +104,7 @@ describe('0008: chiavi', () => {
   })
 })
 
-describe('0008: ingest_payment (anon, con chiave)', () => {
+describe('0009: ingest_payment (anon, con chiave)', () => {
   let key: string
   beforeAll(async () => {
     // Utente B: chiave fresca per questi test.
@@ -186,7 +186,7 @@ describe('0008: ingest_payment (anon, con chiave)', () => {
   })
 })
 
-describe('0008: permessi', () => {
+describe('0009: permessi', () => {
   it('anon non legge pagamenti, regole, chiavi né lo schema private', async () => {
     await expect(asAnon(() => db.query('select * from public.payments'))).rejects.toThrow(/permission denied/)
     await expect(asAnon(() => db.query('select * from public.merchant_rules'))).rejects.toThrow(/permission denied/)
@@ -195,7 +195,7 @@ describe('0008: permessi', () => {
     await expect(asAnon(() => db.query(`select private.parse_amount('1')`))).rejects.toThrow(/permission denied/)
   })
 
-  it('l\'app (authenticated) non entra nello schema private', async () => {
+  it('l\'app (authenticated) non legge le chiavi in private', async () => {
     await expect(as(A, () => db.query('select * from private.payment_tokens'))).rejects.toThrow(/permission denied/)
   })
 
@@ -236,5 +236,26 @@ describe('0008: permessi', () => {
     await as(A, () => db.exec(`insert into user_settings (total_budget) values (12000) on conflict (user_id) do update set total_budget = 12000`))
     const r = await as(A, () => db.query<{ total_budget: string }>('select total_budget from user_settings'))
     expect(r.rows[0].total_budget).toBe('12000.00')
+  })
+})
+
+describe('0009 + 0008_sicurezza: solo il proprietario', () => {
+  it('con private.owner = C, B non crea chiavi e le chiavi di B vengono rifiutate', async () => {
+    const keyB = await newToken(B, 'prima del proprietario')
+    await db.exec(`insert into private.owner values ('${C}') on conflict do nothing`)
+    try {
+      await expect(newToken(B, 'dopo')).rejects.toThrow(/Accesso richiesto/)
+      await expect(ingest({ chiave: keyB, importo: '10 kr', esercente: 'REMA 1000' })).rejects.toThrow(/rifiutato/)
+      expect(await as(B, async () => (await db.query('select * from payments')).rows)).toHaveLength(0)
+      await expect(newToken(C, 'proprietario')).resolves.toMatch(/^dsp_/)
+    } finally {
+      await db.exec('delete from private.owner')
+    }
+  })
+
+  it('un pagamento non può puntare allo scontrino di un altro utente', async () => {
+    const r = await as(B, async () => (await db.query<{ id: string }>(
+      `insert into receipts (chain_id, purchased_at, total) values ('rema', now(), 10) returning id`)).rows[0])
+    await expect(as(A, () => db.exec(`insert into payments (merchant, amount_nok, source, receipt_id) values ('x', 10, 'manual', '${r.id}')`))).rejects.toThrow()
   })
 })

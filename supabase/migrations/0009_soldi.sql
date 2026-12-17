@@ -10,7 +10,9 @@
 --   * user_settings.total_budget: budget di tutte le spese del mese (monthly_budget resta la busta Spesa);
 --   * stretta sui permessi: nessuna funzione eseguibile da anon tranne ingest_payment.
 --
--- Si esegue nel SQL Editor dopo 0001-0007 e si può rieseguire senza problemi.
+-- Si esegue nel SQL Editor dopo 0001-0008 (serve private.is_owner() di 0008_sicurezza.sql) e si può
+-- rieseguire senza problemi. ATTENZIONE: se riesegui 0008_sicurezza.sql (toglie ad anon ogni funzione),
+-- riesegui anche questa, altrimenti il Comando Rapido viene rifiutato.
 --
 -- DOPO averla eseguita, controlla i permessi con questa query (atteso: una sola riga, ingest_payment):
 --
@@ -23,7 +25,7 @@
 --   select has_table_privilege('anon', 'public.payments', 'select') as anon_legge_pagamenti,
 --          has_table_privilege('anon', 'public.merchant_rules', 'select') as anon_legge_regole,
 --          has_schema_privilege('anon', 'private', 'usage') as anon_vede_private,
---          has_schema_privilege('authenticated', 'private', 'usage') as app_vede_private;
+--          has_table_privilege('authenticated', 'private.payment_tokens', 'select') as app_legge_chiavi;
 
 -- ───────────────────────── Budget totale ─────────────────────────
 
@@ -34,10 +36,11 @@ alter table public.user_settings add constraint user_settings_total_budget_check
 -- ───────────────────────── Chiavi dei dispositivi (schema privato) ─────────────────────────
 
 -- Schema NON esposto dalle API (non è nella lista "Exposed schemas" di Supabase) e senza permessi:
--- ci entrano solo le funzioni security definer qui sotto.
+-- la tabella delle chiavi non ha nessun permesso: ci entrano solo le funzioni security definer qui sotto.
+-- (authenticated tiene l'USAGE dato da 0008_sicurezza.sql: serve a chiamare private.is_owner() nelle policy.)
 create schema if not exists private;
 revoke all on schema private from public;
-revoke all on schema private from anon, authenticated;
+revoke all on schema private from anon;
 
 create table if not exists private.payment_tokens (
   id uuid primary key default gen_random_uuid(),
@@ -103,6 +106,19 @@ create policy payments_own on public.payments for all to authenticated
 drop policy if exists merchant_rules_own on public.merchant_rules;
 create policy merchant_rules_own on public.merchant_rules for all to authenticated
   using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+
+-- Solo il proprietario (come 0008_sicurezza.sql): policy restrittive che si sommano a quelle sopra.
+drop policy if exists payments_solo_proprietario on public.payments;
+create policy payments_solo_proprietario on public.payments as restrictive for all to authenticated
+  using ((select private.is_owner())) with check ((select private.is_owner()));
+drop policy if exists merchant_rules_solo_proprietario on public.merchant_rules;
+create policy merchant_rules_solo_proprietario on public.merchant_rules as restrictive for all to authenticated
+  using ((select private.is_owner())) with check ((select private.is_owner()));
+
+-- Lo scontrino abbinato deve essere dello stesso utente (le chiavi esterne non guardano RLS).
+drop trigger if exists stesso_proprietario on public.payments;
+create trigger stesso_proprietario before insert or update on public.payments
+  for each row execute function public.stesso_proprietario('receipt_id', 'receipts');
 
 revoke all on public.payments, public.merchant_rules from public, anon;
 grant select, insert, update, delete on public.payments, public.merchant_rules to authenticated;
@@ -205,6 +221,10 @@ begin
   if not found then
     raise exception 'rifiutato';
   end if;
+  -- la chiave deve essere del proprietario (private.owner, 0008_sicurezza.sql), se è stato scelto
+  if exists (select 1 from private.owner) and not exists (select 1 from private.owner o where o.user_id = t.user_id) then
+    raise exception 'rifiutato';
+  end if;
 
   -- 3. limite: 30 all'ora e 150 al giorno per chiave
   if (select count(*) from public.payments p where p.token_id = t.id and p.created_at > now() - interval '1 hour') >= 30
@@ -276,7 +296,7 @@ declare
   v_label text;
   v_token text;
 begin
-  if uid is null then
+  if uid is null or not private.is_owner() then
     raise exception 'Accesso richiesto';
   end if;
   if (select count(*) from private.payment_tokens where user_id = uid and revoked_at is null) >= 3 then

@@ -1,5 +1,5 @@
 // Importo di un pagamento dal testo che passa l'iPhone ("312,50 kr", "kr 1 234,50", "NOK 1,234.50", "100,-").
-// Gemello di private.parse_amount in supabase/migrations/0008_soldi.sql: stessi casi (amountCases.ts).
+// Gemello di private.parse_amount in supabase/migrations/0009_soldi.sql: stessi casi (amountCases.ts).
 // Solo regex fisse: niente costruito dal testo che arriva.
 
 /** Oltre questa cifra (in valore assoluto) il database rifiuta il pagamento. */

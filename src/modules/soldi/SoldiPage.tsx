@@ -46,7 +46,7 @@ export function SoldiPage() {
       </div>
       {error && (
         <p className="error" role="alert">
-          Non riesco a caricare i soldi: {error.message}. Se hai appena aggiornato l'app, esegui <b>0008_soldi.sql</b> nel SQL Editor di Supabase.
+          Non riesco a caricare i soldi: {error.message}. Se hai appena aggiornato l'app, esegui <b>0009_soldi.sql</b> nel SQL Editor di Supabase.
         </p>
       )}
       {!data && !error && <p className="muted" aria-live="polite">Carico…</p>}

@@ -1,5 +1,5 @@
 // Validazione dei pagamenti in arrivo dal Comando Rapido: gemello TS di public.ingest_payment
-// (supabase/migrations/0008_soldi.sql), usato dalla modalità demo e dai test. Il database resta l'unica difesa vera.
+// (supabase/migrations/0009_soldi.sql), usato dalla modalità demo e dai test. Il database resta l'unica difesa vera.
 import type { IngestBody } from '../../data/types'
 import { MAX_AMOUNT, parseAmount } from './amount'
 

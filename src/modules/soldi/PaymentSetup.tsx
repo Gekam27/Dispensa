@@ -63,7 +63,7 @@ export function PaymentSetup() {
       setMsg({ ok: true, text: 'Arrivata ✓ La trovi in Soldi come «Prova Dispensa» da 0 kr (puoi ignorarla).' })
       reload()
     } catch {
-      setMsg({ ok: false, text: 'Non è arrivata. Controlla di aver eseguito 0008_soldi.sql su Supabase e riprova.' })
+      setMsg({ ok: false, text: 'Non è arrivata. Controlla di aver eseguito 0009_soldi.sql su Supabase e riprova.' })
     } finally {
       setBusy(false)
     }
@@ -105,7 +105,7 @@ export function PaymentSetup() {
 
       <div className="card stack">
         <h2>2. Costruisci il Comando Rapido</h2>
-        {/* Nomi dei campi = parametri di public.ingest_payment (0008_soldi.sql): chiave, importo, esercente, carta, quando. */}
+        {/* Nomi dei campi = parametri di public.ingest_payment (0009_soldi.sql): chiave, importo, esercente, carta, quando. */}
         <p className="muted small">Una volta sola, sull'iPhone, nell'app <b>Comandi</b>. Circa 5 minuti.</p>
         <ol className="s-steps">
           <li>Apri <em>Comandi</em>, scheda <em>Automazione</em> in basso, tocca <em>+</em> (o <em>Nuova automazione</em>).</li>
@@ -156,7 +156,7 @@ export function PaymentSetup() {
 
       <div className="card stack">
         <h2>Le tue chiavi</h2>
-        {error && <p className="error">Non riesco a leggere le chiavi: {error.message}. Hai eseguito 0008_soldi.sql?</p>}
+        {error && <p className="error">Non riesco a leggere le chiavi: {error.message}. Hai eseguito 0009_soldi.sql?</p>}
         {keys && keys.length === 0 && <p className="muted small">Nessuna chiave per ora.</p>}
         <div>
           {(keys ?? []).map((k) => (
