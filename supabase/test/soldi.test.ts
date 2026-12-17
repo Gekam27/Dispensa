@@ -53,6 +53,8 @@ beforeAll(async () => {
   }
   // Rieseguibile: la seconda volta non deve dare errori.
   await db.exec(readFileSync(join(dir, '0009_soldi.sql'), 'utf8'))
+  // e 0008 dopo 0009: il Comando Rapido deve restare chiamabile.
+  await db.exec(readFileSync(join(dir, '0008_sicurezza.sql'), 'utf8'))
   await db.exec(`insert into auth.users values ('${A}'), ('${B}'), ('${C}');`)
 }, 60_000)
 

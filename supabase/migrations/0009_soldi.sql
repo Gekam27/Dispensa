@@ -11,8 +11,7 @@
 --   * stretta sui permessi: nessuna funzione eseguibile da anon tranne ingest_payment.
 --
 -- Si esegue nel SQL Editor dopo 0001-0008 (serve private.is_owner() di 0008_sicurezza.sql) e si può
--- rieseguire senza problemi. ATTENZIONE: se riesegui 0008_sicurezza.sql (toglie ad anon ogni funzione),
--- riesegui anche questa, altrimenti il Comando Rapido viene rifiutato.
+-- rieseguire senza problemi (anche 0008 dopo questa: lascia ad anon solo ingest_payment).
 --
 -- DOPO averla eseguita, controlla i permessi con questa query (atteso: una sola riga, ingest_payment):
 --
