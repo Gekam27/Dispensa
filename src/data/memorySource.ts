@@ -30,7 +30,7 @@ export interface MemoryState {
 export function emptyState(): MemoryState {
   return {
     items: [], mappings: [], receipts: [], lines: [], prices: [], loyalty: [], flatmates: [], shares: [], products: [], home: DEFAULT_HOME_STATE,
-    settings: { user_id: USER, monthly_budget: null, weekly_budget: null, second_store_min_saving: 30, pant_mode: 'subtract', updated_at: now() },
+    settings: { user_id: USER, monthly_budget: null, total_budget: null, weekly_budget: null, second_store_min_saving: 30, pant_mode: 'subtract', updated_at: now() },
   }
 }
 

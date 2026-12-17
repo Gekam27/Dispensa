@@ -19,7 +19,7 @@ function nums<T>(row: T, keys: string[]): T {
 const RECEIPT_NUMS = ['total', 'pant']
 const LINE_NUMS = ['quantity', 'unit_size', 'line_total', 'discount', 'real_total']
 const PRICE_NUMS = ['price', 'price_per_unit']
-const SETTINGS_NUMS = ['monthly_budget', 'weekly_budget', 'second_store_min_saving']
+const SETTINGS_NUMS = ['monthly_budget', 'total_budget', 'weekly_budget', 'second_store_min_saving']
 
 function inRange<Q extends { gte: (c: string, v: string) => Q; lt: (c: string, v: string) => Q }>(q: Q, col: string, r?: DateRange): Q {
   if (r?.from) q = q.gte(col, r.from)

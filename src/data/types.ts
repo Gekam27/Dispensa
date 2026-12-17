@@ -125,7 +125,10 @@ export interface LineShare {
 
 export interface UserSettings {
   user_id: string
+  /** Busta Spesa (alimentari) del mese. */
   monthly_budget: number | null
+  /** Budget di tutte le spese del mese (scheda Soldi). */
+  total_budget: number | null
   weekly_budget: number | null
   second_store_min_saving: number
   pant_mode: 'subtract' | 'ignore'
@@ -194,3 +197,59 @@ export interface HomeState {
 }
 
 export const DEFAULT_HOME_STATE: HomeState = { payday_day: 15, forecasts: [], exam_until: null, challenge: null }
+
+/** Categorie della scheda Soldi (tutte le spese, non solo alimentari): lista fissa, vedi src/domain/money/categories.ts. */
+export type SpendCategory = 'spesa' | 'fuori' | 'trasporti' | 'casa' | 'abbonamenti' | 'svago' | 'salute' | 'altro'
+
+/** Tabella payments: un pagamento (Apple Pay automatico o aggiunto a mano). */
+export interface Payment {
+  id: string
+  user_id: string
+  source: 'auto' | 'manual'
+  /** Testo dell'importo così come è arrivato ("312,50 kr"). */
+  amount_raw: string | null
+  /** Corone; null = da leggere (fuori dai totali). Negativo = rimborso. */
+  amount_nok: number | null
+  merchant: string
+  card: string | null
+  paid_at: string
+  /** Scelta da te; null = indovinata dall'esercente. */
+  category: SpendCategory | null
+  chain_id: string | null
+  /** new = arrivato da solo, da controllare (conta); ok = controllato; review = da sistemare; ignored = non è una spesa. */
+  status: 'new' | 'ok' | 'review' | 'ignored'
+  flag: 'amount' | 'duplicate' | null
+  note: string | null
+  receipt_id: string | null
+  token_id: string | null
+  dedupe_key: string | null
+  created_at: string
+}
+
+/** Tabella merchant_rules: "questo esercente = questa categoria" (imparato dalle correzioni). */
+export interface MerchantRule {
+  id: string
+  user_id: string
+  merchant_key: string
+  category: SpendCategory
+  chain_id: string | null
+  updated_at: string
+}
+
+/** Chiave di un dispositivo per i pagamenti automatici (mai l'impronta né la chiave in chiaro). */
+export interface PaymentKey {
+  id: string
+  label: string
+  created_at: string
+  last_used_at: string | null
+  revoked_at: string | null
+}
+
+/** Corpo della richiesta del Comando Rapido a ingest_payment (stessi nomi della funzione SQL). */
+export interface IngestBody {
+  chiave: string
+  importo: string
+  esercente: string
+  carta?: string | null
+  quando?: string | null
+}

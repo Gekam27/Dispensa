@@ -7,6 +7,8 @@ export const BACKUP_TABLES = [
   'items', 'products', 'item_mappings', 'receipts', 'receipt_lines', 'prices',
   'flatmates', 'line_shares', 'user_settings', 'loyalty_settings', 'home_state',
   'product_price_history', 'size_changes', 'stores',
+  // Scheda Soldi (dopo receipts: payments.receipt_id punta lì). Le chiavi dei dispositivi MAI: restano nel database.
+  'payments', 'merchant_rules',
 ] as const
 export type BackupTable = (typeof BACKUP_TABLES)[number]
 export type BackupTables = Partial<Record<BackupTable, Record<string, unknown>[]>>
@@ -62,7 +64,10 @@ export function linesCsv(
 }
 
 // Punto e virgola e virgola decimale: Excel con impostazioni europee lo apre già in colonne.
-function csvCell(v: unknown): string {
-  const s = typeof v === 'number' ? String(v).replace('.', ',') : String(v ?? '')
+// Celle che iniziano con = + - @ tab o a capo: Excel/Numbers le prenderebbero per formule (CSV injection,
+// es. un nome di negozio "=HYPERLINK(...)"): davanti un apostrofo e restano testo. I numeri veri restano numeri.
+export function csvCell(v: unknown): string {
+  let s = typeof v === 'number' ? String(v).replace('.', ',') : String(v ?? '')
+  if (typeof v !== 'number' && /^[=+\-@\t\r]/.test(s)) s = "'" + s
   return /[;"\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
 }
