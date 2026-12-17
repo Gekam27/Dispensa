@@ -1,7 +1,7 @@
 import type { BackupTables } from '../domain/backup'
 import type {
-  Category, Chain, CurrentPrice, Flatmate, HomeState, LineShare, Product, Item, ItemMapping, LineSpend, LoyaltySetting, NewRow, Price, Receipt,
-  ReceiptLine, UserSettings,
+  Category, Chain, CurrentPrice, Flatmate, HomeState, IngestBody, LineShare, MerchantRule, Product, Item, ItemMapping, LineSpend, LoyaltySetting,
+  NewRow, Payment, PaymentKey, Price, Receipt, ReceiptLine, UserSettings,
 } from './types'
 
 export interface DateRange {
@@ -12,6 +12,13 @@ export interface DateRange {
 export type NewReceipt = Pick<Receipt, 'chain_id' | 'purchased_at' | 'total'> & Partial<Omit<Receipt, 'user_id' | 'created_at'>>
 export type NewLine = Omit<NewRow<ReceiptLine>, 'receipt_id' | 'position' | 'discount' | 'shared'> &
   Partial<Pick<ReceiptLine, 'discount' | 'shared'>>
+
+/** Pagamento aggiunto a mano (source 'manual'). */
+export type NewPayment = Pick<Payment, 'amount_nok' | 'merchant' | 'paid_at'> &
+  Partial<Pick<Payment, 'amount_raw' | 'category' | 'chain_id' | 'note' | 'card' | 'status'>>
+/** Cosa si può cambiare di un pagamento dall'app. */
+export type PaymentPatch = Partial<Pick<Payment, 'amount_nok' | 'merchant' | 'category' | 'chain_id' | 'status' | 'flag' | 'note' | 'receipt_id' | 'paid_at'>>
+export type NewMerchantRule = Pick<MerchantRule, 'merchant_key' | 'category' | 'chain_id'>
 
 /**
  * L'unico punto da cui l'app legge e scrive i dati. Due implementazioni:
@@ -61,6 +68,22 @@ export interface DataSource {
   saveSettings(s: Partial<Omit<UserSettings, 'user_id' | 'updated_at'>>): Promise<UserSettings>
   listLoyalty(): Promise<LoyaltySetting[]>
   saveLoyalty(program: LoyaltySetting['program'], percent: number): Promise<void>
+
+  /** Scheda Soldi: pagamenti (Apple Pay automatici e a mano), dal più recente. */
+  listPayments(range?: DateRange): Promise<Payment[]>
+  addPayment(p: NewPayment): Promise<Payment>
+  updatePayment(id: string, patch: PaymentPatch): Promise<Payment>
+  deletePayment(id: string): Promise<void>
+  /** Regole imparate "esercente → categoria". */
+  listMerchantRules(): Promise<MerchantRule[]>
+  /** Aggiunge o aggiorna la regola per quella chiave. */
+  saveMerchantRule(r: NewMerchantRule): Promise<MerchantRule>
+  /** Nuova chiave per un dispositivo: restituita in chiaro UNA sola volta (nel database solo l'impronta). */
+  createPaymentKey(label: string): Promise<string>
+  listPaymentKeys(): Promise<PaymentKey[]>
+  revokePaymentKey(id: string): Promise<void>
+  /** Imbuca un pagamento come fa il Comando Rapido (senza login, solo con la chiave). Errore "rifiutato" se non va. */
+  ingestPayment(body: IngestBody): Promise<void>
 
   /** Tutti i dati dell'utente, tabella per tabella (backup). */
   exportAll(): Promise<BackupTables>
