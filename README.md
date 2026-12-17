@@ -81,6 +81,22 @@ Regole per chi scrive un modulo:
 - Calcoli in `src/domain/prices/` (prezzo base, prezzo vero con bonus, lista divisa per catena con
   la soglia "vale la pena il secondo negozio?" da Impostazioni).
 
+## Esporta prezzi e prezzi della repo
+
+- **Esporta prezzi** (Prezzi, e Scontrini › Importa): scarica `prezzi-AAAA-MM-GG.md` con l'ultimo prezzo
+  tuo (fonte `receipt`) per ogni voce e catena, nel formato del resoconto. Si ricarica con
+  "Prezzi dai tuoi vecchi scontrini": crea le voci che mancano (unità e categoria sono nel file) e salta i doppioni.
+- **Prezzi base della repo**: `src/domain/prices/base/prezzi-base.md`, anonimo (voce, catena, prezzo per
+  kg/l/pz, solo il mese). L'app li aggiunge ai prezzi correnti (`withBasePrices` in `src/data/index.ts`)
+  solo dove non c'è un tuo scontrino e Kassalapp manca o è più vecchio di 21 giorni; mai scritti nel database.
+- Rigenerarlo da un export (sostituisce il file intero; nomi sugli scontrini, giorni, confezioni e note spariscono):
+
+  ```sh
+  node --experimental-strip-types --no-warnings scripts/prezzi-base.ts prezzi-AAAA-MM-GG.md
+  ```
+
+  Non mettere mai l'export originale nella repo (è pubblica): solo il file generato.
+
 ## Backup
 
 - **Dall'app**: Altro › Backup. Scarica tutto in JSON (ripristinabile da lì, anche in un progetto Supabase nuovo: aggiunge o aggiorna, non cancella) oppure gli articoli in CSV per Excel/Numbers.

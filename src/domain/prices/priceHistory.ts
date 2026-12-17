@@ -5,11 +5,13 @@
 
 import type { DataSource } from '../../data/source'
 import type { Item, NewRow, Price, Unit } from '../../data/types'
-import { detectChain, UNKNOWN_CHAIN } from '../../modules/receipts/engine/chains'
-import { mappingKey } from '../../modules/receipts/engine/mapping'
-import { round2 } from '../money'
+import { detectChain, UNKNOWN_CHAIN } from '../../modules/receipts/engine/chains.ts'
+import { mappingKey } from '../../modules/receipts/engine/mapping.ts'
+import { CHAINS } from '../../data/seed.ts'
+import { round2 } from '../money.ts'
 
-export type Basis = 'kg' | 'l' | 'uovo' | 'conf'
+/** 'pz' = al pezzo di una voce a pezzi (file esportati da Dispensa e prezzi base). */
+export type Basis = 'kg' | 'l' | 'uovo' | 'conf' | 'pz'
 
 export interface ReportRow {
   store: string
@@ -26,12 +28,17 @@ export interface ReportRow {
   pack: { qty: number; unit: string; price: number } | null
   /** Venduto a peso. */
   loose: boolean
-  /** AAAA-MM-GG */
+  /** AAAA-MM-GG (con solo il mese, "11/2026", è il primo del mese). */
   date: string
+  /** Categoria della voce scritta nelle note ("categoria: latticini"): la riga è già una voce di Dispensa. */
+  category: string | null
   /** Prezzo pieno forse già ribassato (asterisco nel resoconto). */
   doubtful: boolean
   note: string
 }
+
+/** Intestazione delle tabelle del resoconto (e dei file esportati). */
+export const PRICE_EXPORT_COLUMNS = '| Prodotto | Nome sullo scontrino | Prezzo | Confezione | Visto il | Note |\n|---|---|---|---|---|---|'
 
 export interface Report {
   year: number
@@ -55,27 +62,47 @@ export function parsePriceReport(md: string, fallbackYear = new Date().getFullYe
     const cells = line.split('|').slice(1, -1).map((c) => c.trim())
     if (cells.length < 5 || /^-+$/.test(cells[0]) || cells[0] === 'Prodotto') continue
     const [product, rawName, priceCell, packCell, dateCell, note = ''] = cells
-    const pm = priceCell.match(/([\d\s.]*\d(?:,\d+)?)\s*kr\/(kg|l|uovo|conf)/i)
-    const dm = dateCell.match(/(\d{1,2})\/(\d{1,2})/)
-    if (!pm || !dm) continue
+    const pm = priceCell.match(/([\d\s.]*\d(?:,\d+)?)\s*kr\/(kg|l|uovo|conf|pz)\b/i)
+    const date = parseDate(dateCell, year)
+    if (!pm || !date) continue
     const price = num(pm[1])
     if (!Number.isFinite(price) || price <= 0) continue
     const km = packCell.match(/^([\d.,]+)\s*(g|kg|ml|l|pz|uova)\s+a\s+([\d\s.]*\d(?:,\d+)?)\s*kr/i)
     rows.push({
       store,
-      chainId: detectChain(store),
+      chainId: chainFromHeading(store),
       product,
       rawName,
       price,
       basis: pm[2].toLowerCase() as Basis,
       pack: km ? { qty: num(km[1]), unit: km[2].toLowerCase(), price: num(km[3]) } : null,
       loose: /sfuso/i.test(packCell),
-      date: `${year}-${dm[2].padStart(2, '0')}-${dm[1].padStart(2, '0')}`,
+      date,
+      category: note.match(/categoria:\s*([\w-]+)/i)?.[1].toLowerCase() ?? null,
       doubtful: /forse prezzo già ribassato/i.test(note) || /\*\s*$/.test(rawName),
       note,
     })
   }
   return { year, rows }
+}
+
+/** Catena dal titolo della tabella: come sullo scontrino, o il nome esatto della catena (Oda, Altro). */
+export function chainFromHeading(store: string): string {
+  const found = detectChain(store)
+  if (found !== UNKNOWN_CHAIN) return found
+  const s = store.trim().toLowerCase()
+  return CHAINS.find((c) => c.name.toLowerCase() === s || c.id === s)?.id ?? UNKNOWN_CHAIN
+}
+
+/** "03/11/2026" e "03/11" (anno del resoconto) → giorno; "11/2026" → primo del mese. */
+function parseDate(cell: string, year: number): string | null {
+  const pad = (s: string) => s.padStart(2, '0')
+  const full = cell.match(/\b(\d{1,2})\/(\d{1,2})\/(20\d\d)\b/)
+  if (full) return `${full[3]}-${pad(full[2])}-${pad(full[1])}`
+  const month = cell.match(/\b(\d{1,2})\/(20\d\d)\b/)
+  if (month) return `${month[2]}-${pad(month[1])}-01`
+  const day = cell.match(/\b(\d{1,2})\/(\d{1,2})\b/)
+  return day ? `${year}-${pad(day[2])}-${pad(day[1])}` : null
 }
 
 export interface Voce {
@@ -215,7 +242,12 @@ const RAW_OVERRIDES: [RegExp, Voce][] = [
   [/PØLSE/i, v('Salsiccia', 'carne', 'kg')],
 ]
 
-export function voceFor(row: Pick<ReportRow, 'product' | 'rawName'>): Voce {
+export function voceFor(row: Pick<ReportRow, 'product' | 'rawName'> & Partial<Pick<ReportRow, 'category' | 'basis'>>): Voce {
+  // Righe esportate da Dispensa: il prodotto è già la voce, con la sua categoria e unità.
+  if (row.category) {
+    const unit: Unit = row.basis === 'kg' || row.basis === 'l' ? row.basis : 'pz'
+    return v(row.product, row.category, unit)
+  }
   const o = RAW_OVERRIDES.find(([re]) => re.test(row.rawName))
   if (o) return o[1]
   return REPORT_VOCI[row.product] ?? v(row.product, 'altro', 'pz')
@@ -242,6 +274,7 @@ export function packSize(row: Pick<ReportRow, 'pack'>, unit: Unit): number | nul
  */
 export function comparablePrice(row: ReportRow, voce: Voce): { price: number; perUnit: number } | null {
   if (row.doubtful) return null
+  if (row.basis === 'pz') return voce.unit === 'pz' ? { price: row.pack?.price ?? row.price, perUnit: row.price } : null
   const packPrice = row.pack?.price ?? (row.basis === 'conf' ? row.price : null)
   if (voce.unit === 'kg' || voce.unit === 'l') {
     if (row.basis === voce.unit) return { price: packPrice ?? row.price, perUnit: row.price }
@@ -338,9 +371,9 @@ export async function importPriceHistory(ds: DataSource, plan: ImportPlan): Prom
     const item = await itemFor(voce)
     // Abbinamenti: la riga ha la sua unità (quella della voce esistente, che può essere diversa).
     const size = item.unit === voce.unit ? unitSize : packSize(row, item.unit)
-    const key = mappingKey(row.rawName)
-    const prev = await ds.findMapping(row.chainId, key)
-    if (!prev || prev.chain_id !== row.chainId) {
+    const key = row.rawName ? mappingKey(row.rawName) : ''
+    const prev = key ? await ds.findMapping(row.chainId, key) : null
+    if (key && (!prev || prev.chain_id !== row.chainId)) {
       await ds.saveMapping({ chain_id: row.chainId, raw_key: key, item_id: item.id, product_id: null, unit_size: size, unit: size ? item.unit : null })
       mappings++
     }

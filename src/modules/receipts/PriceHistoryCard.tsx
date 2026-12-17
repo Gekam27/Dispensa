@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { getData } from '../../data'
 import type { ImportResult, Report } from '../../domain/prices/priceHistory'
 import { invalidateDashboard } from '../dashboard/useDashboard'
+import { ExportPricesButton } from '../prices/ExportPricesButton'
 
 /**
  * Prezzi dal resoconto dei vecchi scontrini (.md con una tabella per negozio), caricato dal
@@ -50,6 +51,11 @@ export function PriceHistoryCard() {
           <input type="file" hidden disabled={busy}
             onChange={(e) => { const f = e.target.files?.[0]; if (f) run(() => f.text()) }} />
         </label>
+        <p className="small">
+          Copia di sicurezza: <b>Esporta prezzi</b> scarica un .md con l'ultimo prezzo di ogni voce per catena.
+          Se perdi i dati, lo ricarichi qui sopra e torna tutto (i doppioni vengono saltati).
+        </p>
+        <div className="row wrap"><ExportPricesButton /></div>
         {error && <p className="error" role="alert">{error}</p>}
         {result && (
           <p role="status" className="small">

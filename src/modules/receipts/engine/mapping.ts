@@ -3,7 +3,7 @@
 // (items.search_terms, anche con errori OCR) > dizionario norvegese → voce. L'utente conferma una volta, poi si ricorda.
 
 import type { Item, ItemMapping, Unit } from '../../../data/types'
-import { rawKey } from '../../../domain/normalize'
+import { rawKey } from '../../../domain/normalize.ts'
 import type { Prediction } from './learn'
 
 export interface Suggestion {
