@@ -7,6 +7,11 @@ import { isDemo } from '../lib/supabase'
 import { DashView } from '../modules/dashboard/Dashboard'
 import { kr } from '../modules/dashboard/format'
 import { saveHome, useHome, type HomeData } from '../modules/home/useHome'
+import { formatNOK } from '../domain/money'
+import { classifyPayment } from '../domain/money/classify'
+import { needsAttention } from '../domain/money/totals'
+import { loadSoldi } from '../modules/soldi/useSoldi'
+import { useAsync } from '../ui/hooks'
 import '../modules/home/home.css'
 
 /** Home: quanto puoi spendere oggi, sfida, previsione, scansione; poi fantasma, budget, cosa ti serve, riepilogo. */
@@ -42,6 +47,7 @@ function HomeBody({ d, reload }: { d: HomeData; reload: () => void }) {
       <GhostCard d={d} now={now} />
           <DashView view="oggi" />
           <div className="h-links">
+            <SoldiCard />
             <Link className="card row nav-card" to="/cucina">
               <span className="nav-ico" aria-hidden="true">🍝</span>
               <span className="grow"><b>Menu della settimana</b><span className="muted small nav-sub">dai prezzi scesi</span></span>
@@ -172,6 +178,23 @@ function GhostCard({ d, now }: { d: HomeData; now: Date }) {
         👻 <b>Spesa fantasma</b>
         <div className="small">Comprando sempre dove costava meno avresti speso <b>{kr(g.loss)}</b> in meno {g.coveredDays < 330 ? `in ${g.coveredDays} giorni` : "nell'ultimo anno"}.</div>
       </span>
+      <span aria-hidden="true">›</span>
+    </Link>
+  )
+}
+
+/** Scheda Soldi in breve: quanto resta di tutte le spese del mese e cosa c'è da sistemare. */
+function SoldiCard() {
+  const { data } = useAsync(() => loadSoldi(0).catch(() => null), [])
+  if (!data) return null
+  const fix = data.payments.filter((p) => Date.parse(p.paid_at) >= data.month.start.getTime() && needsAttention(p, classifyPayment(p, data.rules).category)).length
+    + data.matches.ambiguous.length
+  const budget = data.settings.total_budget
+  const line = budget ? `${budget - data.totals.total >= 0 ? 'restano' : 'oltre di'} ${formatNOK(Math.abs(budget - data.totals.total))} questo mese` : `spesi ${formatNOK(data.totals.total)} questo mese`
+  return (
+    <Link className="card row nav-card" to="/soldi">
+      <span className="nav-ico" aria-hidden="true">💳</span>
+      <span className="grow"><b>Soldi</b><span className="muted small nav-sub">{line}{fix ? ` · ${fix} da sistemare` : ''}</span></span>
       <span aria-hidden="true">›</span>
     </Link>
   )
