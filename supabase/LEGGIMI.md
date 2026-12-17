@@ -6,12 +6,15 @@
    **North EU (Stockholm)**. Il piano gratuito basta (si mette in pausa dopo una settimana
    senza uso: basta riaprire l'app/dashboard per risvegliarlo).
 2. **SQL Editor › New query**: incolla ed esegui, in ordine, tutti i file di `migrations/`
-   (`0001_schema_base.sql`, `0002_dati_iniziali.sql`, … fino all'ultimo, oggi `0007_permessi.sql`,
+   (`0001_schema_base.sql`, `0002_dati_iniziali.sql`, … fino all'ultimo, oggi `0008_sicurezza.sql`,
    che dà i permessi alle API: senza, i progetti Supabase nuovi rispondono "permission denied"). Le migrazioni future hanno il numero
    successivo: si eseguono solo quelle nuove.
 3. **Authentication › Users › Add user › Create new user**: la tua email e una password,
    spunta **Auto Confirm User**.
 4. **Authentication › Sign In / Providers**: disattiva **Allow new users to sign up**.
+   Importante: la chiave publishable è nel JavaScript del sito, quindi con la registrazione aperta
+   chiunque può crearsi un account. `0008_sicurezza.sql` lascia comunque entrare solo te
+   (`private.owner`), ma è meglio chiudere anche la porta.
 5. **Project Settings › API Keys**: copia **Project URL** e la chiave **anon / publishable**.
    Vanno su GitHub: repo › Settings › Secrets and variables › Actions › **Variables**:
    `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`. Mai la `service_role` nell'app.
