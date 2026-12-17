@@ -111,6 +111,12 @@ export function supabaseSource(sb: SupabaseClient): DataSource {
     async addApiPrices(prices) {
       if (prices.length) ok(await sb.from('prices').insert(prices.map((p) => ({ ...p, source: 'api' }))))
     },
+    async addReceiptPrices(prices) {
+      for (let i = 0; i < prices.length; i += 500) {
+        const chunk = prices.slice(i, i + 500).map((p) => ({ ...p, source: 'receipt', receipt_line_id: null }))
+        ok(await sb.from('prices').insert(chunk))
+      }
+    },
 
     listFlatmates: async () => ok(await sb.from('flatmates').select('*').order('name')),
     saveFlatmate: async (f) => ok(await sb.from('flatmates').upsert(f).select().single()),

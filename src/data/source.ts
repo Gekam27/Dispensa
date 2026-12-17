@@ -46,6 +46,8 @@ export interface DataSource {
   listProductPrices(itemId?: string): Promise<(Omit<CurrentPrice, 'product_id'> & { product_id: string })[]>
   /** Prezzi dall'API esterna (fonte 'api'). */
   addApiPrices(prices: NewRow<Price>[]): Promise<void>
+  /** Prezzi pagati davvero ma senza scontrino in Dispensa (resoconto dei vecchi scontrini): fonte 'receipt'. */
+  addReceiptPrices(prices: NewRow<Price>[]): Promise<void>
 
   listFlatmates(): Promise<Flatmate[]>
   saveFlatmate(f: Pick<Flatmate, 'name'> & Partial<Pick<Flatmate, 'id' | 'archived'>>): Promise<Flatmate>
