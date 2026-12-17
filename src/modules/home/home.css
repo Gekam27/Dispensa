@@ -40,7 +40,6 @@
 
 .h-scan svg { flex: none; }
 
-.h-exam { box-shadow: inset 4px 0 0 var(--color-primary), var(--shadow); }
 
 /* ── Sfida: i giorni come gettoni ───────────────────────────────────── */
 .h-dots { display: flex; gap: 6px; margin: 4px 0; flex-wrap: wrap; }

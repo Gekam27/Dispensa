@@ -66,7 +66,7 @@ export interface DataSource {
   exportAll(): Promise<BackupTables>
   /** Ripristina un backup: aggiunge o aggiorna per id, non cancella niente. Restituisce le righe scritte. */
   importAll(tables: BackupTables): Promise<number>
-  /** Stato della Home (Lånekassen, previsioni, modalità esami, sfida): sempre completo, con i valori predefiniti. */
+  /** Stato della Home (previsioni, sfida): sempre completo, con i valori predefiniti. */
   getHomeState(): Promise<HomeState>
   saveHomeState(patch: Partial<HomeState>): Promise<HomeState>
 }

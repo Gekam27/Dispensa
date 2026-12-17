@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { CurrentPrice, Forecast, LineSpend } from '../data/types'
 import {
-  challengeDays, challengeTarget, dailyAllowance, evaluateForecasts, examActive, forecastAccuracy, ghostBasket, oneStoreRun, paydayIn,
-  payPeriod, suggestAmount, weekRecap, ymd,
+  challengeDays, challengeTarget, dailyAllowance, evaluateForecasts, forecastAccuracy, ghostBasket, monthPeriod,
+  suggestAmount, weekRecap, ymd,
 } from './home'
 
 const line = (p: Partial<LineSpend>): LineSpend => ({
@@ -11,27 +11,19 @@ const line = (p: Partial<LineSpend>): LineSpend => ({
 })
 const now = new Date('2026-12-17T18:00:00')
 
-describe('Lånekassen', () => {
-  it('il 15, anticipato se weekend o festivo', () => {
-    expect(ymd(paydayIn(2026, 11))).toBe('2026-12-15') // martedì
-    expect(ymd(paydayIn(2026, 10))).toBe('2026-11-13') // 15 nov 2026 è domenica
-    expect(ymd(paydayIn(2025, 3))).toBe('2025-04-15')
-    expect(ymd(paydayIn(2022, 3))).toBe('2022-04-13') // 15 apr 2022 venerdì santo, 14 giovedì santo
+describe('budget del mese', () => {
+  it('il periodo è il mese di calendario', () => {
+    const { prev, next } = monthPeriod(now)
+    expect(ymd(prev)).toBe('2026-12-01')
+    expect(ymd(next)).toBe('2027-01-01')
   })
-  it('periodo corrente', () => {
-    const { prev, next } = payPeriod(now)
-    expect(ymd(prev)).toBe('2026-12-15')
-    expect(ymd(next)).toBe('2027-01-15')
-    expect(ymd(payPeriod(new Date('2026-12-15T08:00:00')).prev)).toBe('2026-12-15')
-    expect(ymd(payPeriod(new Date('2026-12-14T08:00:00')).prev)).toBe('2026-11-13')
-  })
-  it('kr al giorno: la spesa di oggi non cambia il numero di oggi', () => {
+  it('kr al giorno fino a fine mese: la spesa di oggi non cambia il numero di oggi', () => {
     const lines = [line({ purchased_at: '2026-12-16T12:00:00', real_total: 300 }), line({ purchased_at: '2026-12-17T10:00:00', real_total: 50 }),
-      line({ purchased_at: '2026-12-10T10:00:00', real_total: 999 })]
+      line({ purchased_at: '2026-11-30T10:00:00', real_total: 999 })]
     const a = dailyAllowance(lines, 3000, now)
-    expect(a.daysLeft).toBe(29)
-    expect(a.perDay).toBeCloseTo(2700 / 29)
-    expect(a.todayLeft).toBeCloseTo(2700 / 29 - 50)
+    expect(a.daysLeft).toBe(15)
+    expect(a.perDay).toBeCloseTo(2700 / 15)
+    expect(a.todayLeft).toBeCloseTo(2700 / 15 - 50)
     expect(a.left).toBe(2650)
   })
 })
@@ -88,12 +80,5 @@ describe('riepilogo e sfida', () => {
     expect(r.days.map((d) => d.status)).toEqual(['over', 'ok', 'ok', 'today', 'future'])
     expect(r).toMatchObject({ won: 2, played: 3, streak: 2, finished: false })
     expect(challengeTarget(93.4)).toBe(90)
-  })
-  it('modalità esami e spesa in un solo negozio', () => {
-    expect(examActive('2026-12-17', now)).toBe(true)
-    expect(examActive('2026-12-16', now)).toBe(false)
-    const p = (item_id: string, chain_id: string, ppu: number): CurrentPrice =>
-      ({ user_id: 'u', item_id, chain_id, product_id: null, price: ppu, price_per_unit: ppu, source: 'api', observed_at: '2026-12-12' })
-    expect(oneStoreRun(['a', 'b'], [p('a', 'kiwi', 10), p('b', 'kiwi', 10), p('a', 'rema', 5)], () => 1)).toMatchObject({ chain_id: 'kiwi', covered: 2 })
   })
 })

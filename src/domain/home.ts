@@ -1,7 +1,7 @@
 import type { CurrentPrice, Forecast, LineSpend } from '../data/types'
 import { DAY, paidPoints, type PaidPoint } from './dashboard'
 
-// Calcoli della Home: kr al giorno fino al Lånekassen, scontrino previsto, spesa fantasma,
+// Calcoli della Home: kr al giorno fino a fine mese, scontrino previsto, spesa fantasma,
 // riepilogo settimanale, sfida di fine mese. Tutti puri, come domain/dashboard.ts.
 
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate())
@@ -11,53 +11,20 @@ export const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).p
 export const fromYmd = (s: string) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d) }
 const daysBetween = (a: Date, b: Date) => Math.round((startOfDay(b).getTime() - startOfDay(a).getTime()) / DAY)
 
-// ───────────── Lånekassen ─────────────
+// ───────────── Budget del mese ─────────────
 
-/** Domenica di Pasqua (algoritmo anonimo gregoriano). */
-function easter(y: number) {
-  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4
-  const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30
-  const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451)
-  const month = Math.floor((h + l - 7 * m + 114) / 31), day = ((h + l - 7 * m + 114) % 31) + 1
-  return new Date(y, month - 1, day)
-}
-
-/** Festivi norvegesi (le banche sono chiuse). */
-export function norwegianHolidays(y: number): Set<string> {
-  const e = easter(y)
-  const moving = [-3, -2, 0, 1, 39, 49, 50].map((n) => ymd(addDays(e, n)))
-  return new Set([`${y}-01-01`, `${y}-05-01`, `${y}-05-17`, `${y}-12-25`, `${y}-12-26`, ...moving])
-}
-
-/**
- * Giorno in cui arrivano i soldi nel mese dato: il `day` (di solito il 15), anticipato
- * al giorno lavorativo prima se cade di sabato, domenica o festivo (come fa Lånekassen).
- */
-export function paydayIn(year: number, month: number, day = 15) {
-  const last = new Date(year, month + 1, 0).getDate()
-  let d = new Date(year, month, Math.min(day, last))
-  const hol = norwegianHolidays(year)
-  while (d.getDay() === 0 || d.getDay() === 6 || hol.has(ymd(d))) d = addDays(d, -1)
-  return d
-}
-
-/** Ultimo pagamento arrivato (oggi compreso) e prossimo. */
-export function payPeriod(now: Date, day = 15) {
-  const today = startOfDay(now)
-  let prev = paydayIn(today.getFullYear(), today.getMonth(), day)
-  if (prev > today) prev = paydayIn(today.getFullYear(), today.getMonth() - 1, day)
-  let next = paydayIn(prev.getFullYear(), prev.getMonth() + 1, day)
-  if (next <= today) next = paydayIn(next.getFullYear(), next.getMonth() + 1, day)
-  return { prev, next }
+/** Mese di calendario in corso: dal primo del mese al primo del mese dopo (escluso). */
+export function monthPeriod(now: Date) {
+  return { prev: new Date(now.getFullYear(), now.getMonth(), 1), next: new Date(now.getFullYear(), now.getMonth() + 1, 1) }
 }
 
 export interface Allowance {
-  /** Kr al giorno da oggi fino al giorno prima del prossimo pagamento. */
+  /** Kr al giorno da oggi alla fine del mese. */
   perDay: number
   /** Quanto resta per oggi (perDay meno quanto già speso oggi; può essere negativo). */
   todayLeft: number
   spentToday: number
-  /** Spesa dal giorno del pagamento a oggi compreso. */
+  /** Spesa dal primo del mese a oggi compreso. */
   spent: number
   left: number
   daysLeft: number
@@ -66,12 +33,12 @@ export interface Allowance {
 }
 
 /**
- * "Un solo numero": quanto puoi spendere al giorno fino al prossimo Lånekassen.
- * Il budget del periodo è quello mensile (da un pagamento all'altro). Il numero di oggi non cambia
+ * "Un solo numero": quanto puoi spendere al giorno fino alla fine del mese:
+ * quello che resta del budget mensile diviso i giorni che mancano. Il numero di oggi non cambia
  * se spendi oggi: cambia domani, così non "punisce" la spesa appena fatta.
  */
-export function dailyAllowance(lines: Pick<LineSpend, 'purchased_at' | 'real_total'>[], budget: number, now: Date, payday = 15): Allowance {
-  const { prev, next } = payPeriod(now, payday)
+export function dailyAllowance(lines: Pick<LineSpend, 'purchased_at' | 'real_total'>[], budget: number, now: Date): Allowance {
+  const { prev, next } = monthPeriod(now)
   const today = startOfDay(now)
   let before = 0, spentToday = 0
   for (const l of lines) {
@@ -276,11 +243,9 @@ export function weekRecap(lines: LineSpend[], prices: CurrentPrice[], start: Dat
   }
 }
 
-// ───────────── Modalità esami e sfida di fine mese ─────────────
+// ───────────── Sfida di fine mese ─────────────
 
-export const examActive = (until: string | null, now: Date) => !!until && ymd(now) <= until
-
-/** La sfida si può lanciare negli ultimi `windowDays` giorni prima del pagamento. */
+/** La sfida si può lanciare negli ultimi `CHALLENGE_WINDOW` giorni del mese. */
 export const CHALLENGE_WINDOW = 10
 
 /** Obiettivo proposto: il numero di oggi, arrotondato in giù ai 5 kr (un po' di margine). */
@@ -303,21 +268,4 @@ export function challengeDays(c: { start: string; end: string; daily_target: num
   let streak = 0
   for (const d of [...done].reverse()) { if (d.status !== 'ok') break; streak++ }
   return { days, won: done.filter((d) => d.status === 'ok').length, played: done.length, streak, finished: today >= c.end }
-}
-
-/** Spesa lampo per la modalità esami: un solo negozio, quello che costa meno per le voci che ti servono. */
-export function oneStoreRun(itemIds: string[], prices: CurrentPrice[], typicalQty: (itemId: string) => number) {
-  const byChain = new Map<string, { total: number; covered: number }>()
-  for (const id of itemIds) {
-    for (const p of prices) {
-      if (p.item_id !== id) continue
-      const c = byChain.get(p.chain_id) ?? { total: 0, covered: 0 }
-      c.total += p.price_per_unit * typicalQty(id)
-      c.covered++
-      byChain.set(p.chain_id, c)
-    }
-  }
-  // Prima la catena che ha più voci, poi la più economica.
-  return [...byChain].map(([chain_id, v]) => ({ chain_id, ...v }))
-    .sort((a, b) => b.covered - a.covered || a.total - b.total)[0] ?? null
 }
