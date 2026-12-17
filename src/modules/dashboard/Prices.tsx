@@ -57,7 +57,7 @@ export function ItemDetail({ d }: { d: DashData }) {
                 {perUnit(p.price_per_unit, item.unit)}
                 <div className="muted small">
                   {i > 0 && <>+{Math.round((p.price_per_unit / best - 1) * 100)}% · </>}
-                  {p.source === 'receipt' ? 'tuo scontrino' : 'listino'}, {ago(t(p.observed_at))}
+                  {p.source === 'receipt' ? 'tuo scontrino' : p.source === 'base' ? 'prezzo base' : 'listino'}, {ago(t(p.observed_at))}
                 </div>
               </span>
             </li>

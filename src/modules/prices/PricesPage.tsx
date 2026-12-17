@@ -12,6 +12,7 @@ import { useAsync } from '../../ui/hooks'
 import { SearchPicker } from '../../ui/SearchPicker'
 import { readList, writeList } from './shoppingList'
 import { Alternatives } from './Alternatives'
+import { ExportPricesButton } from './ExportPricesButton'
 import { loadPrefs, REMINDERS, savePrefs, type PricePrefs } from './prefs'
 import './prices.css'
 
@@ -29,6 +30,8 @@ function stored<T>(key: string, fallback: T): T {
 }
 
 const shortDate = (iso: string) => new Date(iso).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })
+const monthDate = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('it-IT', { month: 'short', year: 'numeric' })
+const SOURCE_LABEL = { receipt: 'scontrino', api: 'Kassalapp', base: 'prezzo base' } as const
 const longDate = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })
 const TRUMF_CHAINS = new Set(['kiwi', 'meny', 'spar', 'joker'])
 
@@ -91,6 +94,7 @@ function PricesView({ data, chainById, itemById, cheapest, priced }: {
         <Link className="pill" to="/prezzi/vero-sconto">🔍 Vero sconto?</Link>
         <Link className="pill" to="/domenica">🕰️ Tassa della domenica</Link>
         <Link className="pill" to="/scontrini/importa">🧾 Prezzi dai vecchi scontrini</Link>
+        <ExportPricesButton className="pill" />
       </nav>
       {trippel && <TrippelBanner day={trippel} percent={data.prefs.trippel.percent} />}
       <Link className="card row nav-card" to="/cucina"><span className="nav-ico" aria-hidden="true">🍝</span><span className="grow">Cosa cucino con i prezzi di questa settimana?</span><span aria-hidden="true">›</span></Link>
@@ -108,7 +112,7 @@ function PricesView({ data, chainById, itemById, cheapest, priced }: {
       />
       <div className="card stack">
         <h2>Dove costa meno</h2>
-        <p className="muted small">Prezzo vero al kg, al litro o al pezzo, già meno il bonus fedeltà. Lo scontrino vince sempre sul prezzo di Kassalapp.</p>
+        <p className="muted small">Prezzo vero al kg, al litro o al pezzo, già meno il bonus fedeltà. Lo scontrino vince sempre sul prezzo di Kassalapp; il prezzo base serve solo dove non hai ancora un prezzo.</p>
         {priced.length === 0 && <p className="muted">Ancora nessun prezzo. Arriveranno dagli scontrini e dal sync giornaliero.</p>}
         {priced.length > 0 && (
           <input type="search" aria-label="Cerca una voce" placeholder="Cerca… (riso, pollo)" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -133,7 +137,7 @@ function PricesView({ data, chainById, itemById, cheapest, priced }: {
                 <span className="stack" style={{ gap: 0, textAlign: 'right' }}>
                   <strong>{formatNOK(best.realPerUnit)}/{UNIT_LABEL[item.unit]}</strong>
                   <span className="muted small">
-                    {best.source === 'receipt' ? 'scontrino' : 'Kassalapp'} · {shortDate(best.observedAt)}{best.stale ? ' · vecchio' : ''}
+                    {SOURCE_LABEL[best.source]} · {best.source === 'base' ? monthDate(best.observedAt) : shortDate(best.observedAt)}{best.stale ? ' · vecchio' : ''}
                   </span>
                 </span>
               </li>
