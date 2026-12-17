@@ -46,7 +46,8 @@ export function PriceHistoryCard() {
         </p>
         <label className="btn btn-primary">
           {busy ? 'Carico…' : '📂 Scegli il resoconto (.md)'}
-          <input type="file" accept=".md,.txt,text/markdown,text/plain" hidden disabled={busy}
+          {/* Nessun filtro "accept": Safari su Mac non riconosce .md e lo rende grigio. Il contenuto lo controlla il parser. */}
+          <input type="file" hidden disabled={busy}
             onChange={(e) => { const f = e.target.files?.[0]; if (f) run(() => f.text()) }} />
         </label>
         {error && <p className="error" role="alert">{error}</p>}
