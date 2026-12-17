@@ -38,14 +38,4 @@ describe('Home (dati demo)', () => {
     expect(screen.getByText('321 kr')).toBeInTheDocument()
     await (await getData()).saveHomeState({ forecasts: [] })
   })
-
-  it('modalità esami: Home ridotta con la spesa lampo', async () => {
-    const ds = await getData()
-    await ds.saveHomeState({ exam_until: '2999-01-01' })
-    at('/')
-    expect(await screen.findByText(/Modalità esami/)).toBeInTheDocument()
-    expect(screen.getByText('⚡ Spesa lampo')).toBeInTheDocument()
-    expect(screen.queryByText(/La tua settimana/)).toBeNull()
-    await ds.saveHomeState({ exam_until: null })
-  })
 })

@@ -184,10 +184,10 @@ export interface Forecast {
 
 /** Tabella home_state (un documento jsonb per utente): preferenze e stato della Home. */
 export interface HomeState {
-  /** Giorno del mese in cui arriva il Lånekassen (di solito il 15). */
+  /** Non più usato (il budget ora segue il mese di calendario): resta per i dati già salvati. */
   payday_day: number
   forecasts: Forecast[]
-  /** Modalità esami attiva fino a questo giorno compreso (YYYY-MM-DD). */
+  /** Non più usato (modalità esami tolta): resta per i dati già salvati. */
   exam_until: string | null
   /** Sfida di fine mese in corso: obiettivo al giorno fissato all'inizio. */
   challenge: { start: string; end: string; daily_target: number } | null
