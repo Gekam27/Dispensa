@@ -1,4 +1,4 @@
-// Riserva facoltativa quando l'OCR locale legge male: Gemini API, piano gratuito, con la chiave di Mario.
+// Riserva facoltativa quando l'OCR locale legge male: Gemini API, piano gratuito, con la tua chiave.
 // Verificato il 15/12/2026: il piano gratuito esiste; gemini-3.1-flash-lite è gratis (circa 15 richieste/min,
 // 500/giorno, letture non ufficiali: i limiti veri sono in AI Studio). Sul piano gratuito Google può usare le
 // immagini per migliorare i suoi prodotti: per questo si usa solo se l'utente lo attiva.
