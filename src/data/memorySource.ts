@@ -139,6 +139,9 @@ export function memorySource(state: MemoryState = emptyState()): DataSource {
     async addApiPrices(prices) {
       s.prices.push(...prices.map((p) => ({ ...p, source: 'api' as const, id: id(), user_id: USER, created_at: now() })))
     },
+    async addReceiptPrices(prices) {
+      s.prices.push(...prices.map((p) => ({ ...p, source: 'receipt' as const, receipt_line_id: null, id: id(), user_id: USER, created_at: now() })))
+    },
 
     listFlatmates: async () => [...s.flatmates].sort((a, b) => a.name.localeCompare(b.name)),
     async saveFlatmate(f) {

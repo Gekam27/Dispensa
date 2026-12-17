@@ -5,6 +5,7 @@ import { formatNOK } from '../../domain/money'
 import { useAsync } from '../../ui/hooks'
 import { invalidateDashboard } from '../dashboard/useDashboard'
 import { reviewFor } from './engine'
+import { PriceHistoryCard } from './PriceHistoryCard'
 import { groupReceipts, KNOWN, readImportFile, toParsed, type ImportReceipt } from './importer'
 import { saveReview } from './save'
 import './receipts.css'
@@ -153,6 +154,8 @@ export function ImportPage() {
           </button>
         </div>
       )}
+
+      <PriceHistoryCard />
     </section>
   )
 }
