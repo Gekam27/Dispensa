@@ -1,11 +1,16 @@
-.deal { display: flex; flex-direction: column; gap: 2px; padding: var(--space-2) 0 var(--space-2) var(--space-3); border-left: 3px solid var(--color-line); }
-.deal-finto, .deal-rincaro { border-left-color: var(--color-danger); }
-.deal-vero, .deal-minimo { border-left-color: var(--color-primary); }
-.verdict { font-size: var(--text-sm); font-weight: 600; white-space: nowrap; }
-.deal-finto .verdict, .deal-rincaro .verdict { color: var(--color-danger); }
-.deal-vero .verdict, .deal-minimo .verdict { color: var(--color-primary); }
-.cassa { border-color: var(--color-warn); }
-.cassa-ok { color: var(--color-muted); }
-.tax { font-size: var(--text-xl); font-weight: 700; font-variant-numeric: tabular-nums; }
-.nav-links { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.tax-ok { color: var(--color-primary); font-weight: 700; }
+/* Risparmio: vero sconto, tassa della domenica, controllo cassa. */
+.deal { display: flex; flex-direction: column; gap: 4px; padding: 12px 0 12px 14px; position: relative; }
+.deal::before { content: ''; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; border-radius: 2px; background: var(--color-line-strong); }
+.deal-finto::before, .deal-rincaro::before { background: var(--color-danger); }
+.deal-vero::before, .deal-minimo::before { background: var(--color-primary); }
+.deal + .deal { border-top: 1px solid var(--color-line); }
+.verdict {
+  font-size: var(--text-xs); font-weight: 700; white-space: nowrap; padding: 2px 10px; border-radius: var(--radius-pill);
+  background: var(--color-sunken); color: var(--color-text-2);
+}
+.deal-finto .verdict, .deal-rincaro .verdict { color: var(--color-danger); background: var(--color-danger-soft); }
+.deal-vero .verdict, .deal-minimo .verdict { color: var(--color-primary-soft-ink); background: var(--color-primary-soft); }
+.cassa { box-shadow: inset 4px 0 0 var(--color-warn), var(--shadow); }
+.cassa-ok { color: var(--color-muted); display: flex; align-items: center; gap: 6px; }
+.tax { font-family: var(--font-num); font-size: var(--text-xl); font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.tax-ok { color: var(--color-good); font-weight: 700; }

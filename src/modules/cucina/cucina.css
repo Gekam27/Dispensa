@@ -1,10 +1,24 @@
-.kitchen .seg { display: flex; flex-direction: row; gap: var(--space-2); flex-wrap: wrap; }
-.kitchen .seg .pill { display: inline-flex; align-items: center; text-decoration: none; color: inherit; }
-.kitchen .seg .pill.active { background: var(--color-primary); color: var(--color-primary-ink); border-color: transparent; }
-.kitchen h2 { margin: 0; font-size: 1.05rem; }
-.kitchen .tag { font-size: 0.7rem; padding: 1px 8px; border-radius: 999px; background: var(--color-bg); border: 1px solid var(--color-line); color: var(--color-muted); white-space: nowrap; }
-.kitchen .saving, .kitchen .drop { color: var(--color-primary); font-weight: 700; }
+/* Cucina: menu della settimana e Indice Nonna. */
+.kitchen .seg { display: flex; flex-direction: row; gap: 3px; padding: 3px; border-radius: 14px; background: color-mix(in srgb, var(--color-text) 7%, transparent); align-self: stretch; }
+.kitchen .seg .pill {
+  flex: 1; justify-content: center; min-height: 40px; border: 0; border-radius: 11px; background: none; box-shadow: none;
+  text-decoration: none; color: var(--color-muted);
+}
+.kitchen .seg .pill.active { background: var(--color-surface); color: var(--color-text); box-shadow: 0 1px 2px rgb(0 0 0 / 0.1), 0 3px 8px -2px rgb(0 0 0 / 0.08); }
+@media (prefers-color-scheme: dark) { .kitchen .seg .pill.active { background: var(--color-line-strong); } }
+.kitchen h2 { margin: 0; font-size: var(--text-lg); }
+.kitchen .tag {
+  font-size: var(--text-2xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 3px 9px; border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-accent) 13%, transparent); color: color-mix(in srgb, var(--color-accent) 75%, var(--color-text)); border: 0; white-space: nowrap;
+}
+.kitchen .saving, .kitchen .drop { color: var(--color-good); font-weight: 750; font-variant-numeric: tabular-nums; }
+.kitchen .drop { display: inline-block; min-width: 3.2em; }
 .kitchen .dish { gap: var(--space-2); }
-.kitchen .sub { gap: 2px; padding-left: var(--space-3); border-left: 2px solid var(--color-line); }
-.kitchen .link-btn { margin-left: var(--space-2); background: none; border: 0; padding: 0; color: var(--color-primary); text-decoration: underline; cursor: pointer; font: inherit; }
+.kitchen .dish > span:nth-child(2) strong { font-family: var(--font-num); font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; }
+.kitchen .sub { gap: 2px; padding-left: var(--space-3); border-left: 2px solid var(--color-line-strong); }
+.kitchen .link-btn {
+  display: inline-flex; align-items: center; min-height: 32px; margin-left: var(--space-2); padding: 0 10px; border: 0; border-radius: var(--radius-pill);
+  background: var(--color-primary-soft); color: var(--color-primary-soft-ink); cursor: pointer; font: inherit; font-weight: 650; font-size: var(--text-xs);
+}
 .kitchen summary { cursor: pointer; }
+.kitchen .hero .big { margin: 4px 0; }

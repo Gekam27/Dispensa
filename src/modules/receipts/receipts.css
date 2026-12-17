@@ -1,19 +1,37 @@
-.receipt-review .line { gap: var(--space-2); padding: var(--space-3); }
-.receipt-review .line.doubtful { border-color: var(--color-warn); box-shadow: inset 4px 0 0 var(--color-warn); }
-.receipt-review .line.kind-pant, .receipt-review .line.kind-pant_return { opacity: 0.8; }
+/* Scontrini: scansione, correzione, import. */
+.receipt-review .line { gap: var(--space-2); padding: 14px; }
+.receipt-review .line.doubtful { box-shadow: inset 4px 0 0 var(--color-warn), var(--shadow); background: color-mix(in srgb, var(--color-warn-soft) 55%, var(--color-surface)); }
+.receipt-review .line.kind-pant, .receipt-review .line.kind-pant_return { opacity: 0.75; }
 .receipt-review .line.kind-discount .amount { color: var(--color-primary); }
 .receipt-review input.name, .receipt-review input.amount, .receipt-review select {
-  min-height: 40px; padding: 0 var(--space-2); border-radius: 10px; border: 1px solid var(--color-line);
-  background: var(--color-bg); color: var(--color-text); font-size: 16px; min-width: 0;
+  min-height: 44px; padding: 0 var(--space-3); border-radius: 10px; font-size: 16px; min-width: 0;
 }
-.receipt-review input.amount { width: 6.5em; text-align: right; font-variant-numeric: tabular-nums; }
-.receipt-review .btn.icon { min-height: 40px; padding: 0 var(--space-3); }
-.receipt-review .totals strong { font-variant-numeric: tabular-nums; }
-.receipt-review .blockers { margin: 0; padding-left: 1.2em; }
-.warn-banner { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); border-color: var(--color-warn); }
+.receipt-review select { padding-right: 34px; }
+.receipt-review input.amount { width: 6.5em; text-align: right; font-variant-numeric: tabular-nums; font-weight: 650; }
+.receipt-review .btn.icon { min-height: 44px; min-width: 44px; padding: 0; color: var(--color-muted); }
+.receipt-review .totals { gap: var(--space-2); }
+.receipt-review .totals > .row { padding: 4px 0; }
+.receipt-review .totals strong { font-family: var(--font-num); font-variant-numeric: tabular-nums; font-size: var(--text-lg); }
+.receipt-review .blockers { margin: 4px 0 0; padding-left: 1.2em; }
+.warn-banner { align-items: center; justify-content: space-between; gap: var(--space-3); }
 .receipt-review .field { min-width: 0; }
 .receipt-review .field input { width: 100%; }
-.template { white-space: pre-wrap; font-family: inherit; font-size: var(--text-sm); background: var(--color-bg); border: 1px solid var(--color-line); border-radius: 10px; padding: var(--space-3); margin: 0; }
-.share-steps { margin: 0; padding-left: 1.2em; display: grid; gap: var(--space-2); }
-.share-url { display: block; overflow-wrap: anywhere; padding: var(--space-2); border-radius: 8px; background: var(--color-bg); border: 1px solid var(--color-line); font-size: 13px; }
-textarea { width: 100%; font: inherit; font-size: 16px; padding: var(--space-2); border-radius: 10px; border: 1px solid var(--color-line); background: var(--color-bg); color: var(--color-text); }
+
+.template { white-space: pre-wrap; font-family: var(--font-mono); font-size: var(--text-xs); line-height: 1.5; background: var(--color-sunken); border: 1px solid var(--color-line); border-radius: 12px; padding: var(--space-3); margin: 0; }
+.share-steps { margin: 0; padding-left: 1.3em; display: grid; gap: var(--space-2); }
+.share-steps li::marker { color: var(--color-primary); font-weight: 700; }
+.share-url { display: block; overflow-wrap: anywhere; padding: var(--space-2) var(--space-3); border-radius: 10px; background: var(--color-sunken); border: 1px solid var(--color-line); font-family: var(--font-mono); font-size: 12px; }
+
+
+/* Nuovo scontrino: la foto come azione principale, le altre come elenco */
+.scan-options > .btn-primary.btn-block { min-height: 64px; font-size: 1.125rem; border-radius: 18px; }
+.scan-options > .btn-block:not(.btn-primary) {
+  justify-content: flex-start; min-height: 54px; padding: 0 18px; font-size: var(--text-md); font-weight: 600;
+  background: var(--color-surface); border-color: var(--color-hairline); box-shadow: var(--shadow);
+}
+.scan-options > .btn-block:not(.btn-primary)::after {
+  content: ''; margin-left: auto; width: 8px; height: 8px; flex: none;
+  border-top: 2px solid var(--color-faint); border-right: 2px solid var(--color-faint); transform: rotate(45deg);
+}
+.scan-options > .btn-primary + input + .btn-block { margin-top: var(--space-2); }
+.scan-options > p.muted { padding: 0 4px; }
