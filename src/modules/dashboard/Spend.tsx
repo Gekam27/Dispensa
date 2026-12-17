@@ -47,7 +47,7 @@ export function Spend({ d }: { d: DashData }) {
           <HBars format={kr} rows={slices.map((s) => ({
             id: s.id, value: s.total,
             name: by === 'chain' ? d.chainName(s.id) : d.categoryName(s.id),
-            color: by === 'chain' ? d.chainColor(s.id) : 'var(--d-s1)',
+            color: by === 'chain' ? d.chainColor(s.id) : 'var(--color-primary)',
           }))} />
         ) : <p className="muted">Nessuna spesa in questo periodo.</p>}
       </section>

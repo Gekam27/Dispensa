@@ -37,20 +37,34 @@ function HomeBody({ d, reload }: { d: HomeData; reload: () => void }) {
       <OneNumber d={d} />
       {a && <Challenge d={d} reload={reload} perDay={a.perDay} daysLeft={a.daysLeft} next={a.next} now={now} />}
       <ForecastCard d={d} now={now} />
-      <Link className="btn btn-primary btn-block" to="/scontrini/nuovo">📷 Scansiona uno scontrino</Link>
+      <Link className="btn btn-primary btn-block h-scan" to="/scontrini/nuovo">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+          <path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.3-1.8a1.5 1.5 0 0 1 1.2-.7h2.8a1.5 1.5 0 0 1 1.2.7L15.9 6h1.6A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z" />
+          <circle cx="12" cy="12.4" r="3.4" />
+        </svg>
+        Scansiona uno scontrino
+      </Link>
       {exam ? <QuickRun d={d} now={now} /> : (
         <>
           <GhostCard d={d} now={now} />
           <DashView view="oggi" />
-          <Link className="card row" to="/cucina"><span className="grow">🍝 Menu della settimana dai prezzi scesi</span><span aria-hidden="true">›</span></Link>
-          <Link className="card row" to="/riepilogo">
-            <span className="grow">🧾 <b>La tua settimana</b><span className="muted small"> · lo scontrino da condividere</span></span>
-            <span aria-hidden="true">›</span>
-          </Link>
-          <Link className="card row" to="/impostazioni#esami">
-            <span className="grow">📚 Periodo di esami? <span className="muted small">Home ridotta all'osso</span></span>
-            <span aria-hidden="true">›</span>
-          </Link>
+          <div className="h-links">
+            <Link className="card row nav-card" to="/cucina">
+              <span className="nav-ico" aria-hidden="true">🍝</span>
+              <span className="grow"><b>Menu della settimana</b><span className="muted small nav-sub">dai prezzi scesi</span></span>
+              <span aria-hidden="true">›</span>
+            </Link>
+            <Link className="card row nav-card" to="/riepilogo">
+              <span className="nav-ico" aria-hidden="true">🧾</span>
+              <span className="grow"><b>La tua settimana</b><span className="muted small nav-sub">lo scontrino da condividere</span></span>
+              <span aria-hidden="true">›</span>
+            </Link>
+            <Link className="card row nav-card" to="/impostazioni#esami">
+              <span className="nav-ico" aria-hidden="true">📚</span>
+              <span className="grow"><b>Periodo di esami?</b><span className="muted small nav-sub">Home ridotta all'osso</span></span>
+              <span aria-hidden="true">›</span>
+            </Link>
+          </div>
         </>
       )}
     </>
@@ -63,7 +77,7 @@ function OneNumber({ d }: { d: HomeData }) {
   const budget = d.settings.monthly_budget
   if (!budget) {
     return (
-      <div className="card h-hero">
+      <div className="card h-hero h-empty">
         <p>Dimmi quanto hai per la spesa da un Lånekassen all'altro e qui vedrai <b>quanto puoi spendere al giorno</b>.</p>
         <Link className="btn h-sub" to="/impostazioni">Imposta il budget</Link>
       </div>
@@ -71,11 +85,15 @@ function OneNumber({ d }: { d: HomeData }) {
   }
   const a = dailyAllowance(d.lines, budget, now, d.home.payday_day)
   const over = a.left < 0
+  const amount = kr(a.perDay)
+  const unit = amount.lastIndexOf(' ')
   return (
-    <div className="card h-hero" aria-live="polite">
-      <div className="muted small">Puoi spendere</div>
-      <div className={`h-num ${over ? 'neg' : ''}`}>{kr(a.perDay)} <small>al giorno</small></div>
-      <div className="muted small h-sub">
+    <div className={`card h-hero${over ? ' is-over' : ''}`} aria-live="polite">
+      <div className="h-eyebrow">Puoi spendere</div>
+      <div className={`h-num ${over ? 'neg' : ''}`}>
+        {amount.slice(0, unit)}<span className="h-unit">{amount.slice(unit)}</span> <small>al giorno</small>
+      </div>
+      <div className="h-sub">
         fino al Lånekassen di {dayName.format(a.next)} · {a.daysLeft === 1 ? 'domani' : `${a.daysLeft} giorni`}
       </div>
       {over ? (
@@ -87,7 +105,8 @@ function OneNumber({ d }: { d: HomeData }) {
       ) : (
         <div className="h-today">Oggi niente spese finora</div>
       )}
-      <div className="muted small h-sub">Speso {kr(a.spent)} di {kr(budget)} dal {a.prev.getDate()}/{a.prev.getMonth() + 1}</div>
+      <div className="h-meter" aria-hidden="true"><span style={{ width: `${Math.min(100, Math.max(0, (a.spent / budget) * 100))}%` }} /></div>
+      <div className="h-sub h-foot">Speso {kr(a.spent)} di {kr(budget)} dal {a.prev.getDate()}/{a.prev.getMonth() + 1}</div>
     </div>
   )
 }

@@ -84,16 +84,20 @@ function PricesView({ data, chainById, itemById, cheapest, priced }: {
     <section className="page stack">
       <div className="row">
         <h1 className="grow">Prezzi</h1>
-        <Link className="btn" to="/prezzi/impostazioni" aria-label="Impostazioni prezzi">⚙️</Link>
+        <Link className="btn" to="/prezzi/impostazioni" aria-label="Impostazioni prezzi">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+            <path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2.2" /><circle cx="9" cy="17" r="2.2" />
+          </svg>
+        </Link>
       </div>
-      <nav className="row wrap small" aria-label="Controlli prezzi">
+      <nav className="row small quick-links" aria-label="Controlli prezzi">
         <Link className="pill" to="/prezzi/vero-sconto">🔍 Vero sconto?</Link>
         <Link className="pill" to="/domenica">🕰️ Tassa della domenica</Link>
         <Link className="pill" to="/scontrini/importa">🧾 Prezzi dai vecchi scontrini</Link>
         <ExportPricesButton className="pill" />
       </nav>
       {trippel && <TrippelBanner day={trippel} percent={data.prefs.trippel.percent} />}
-      <Link className="card row" to="/cucina"><span className="grow">🍝 Cosa cucino con i prezzi di questa settimana?</span><span aria-hidden="true">›</span></Link>
+      <Link className="card row nav-card" to="/cucina"><span className="nav-ico" aria-hidden="true">🍝</span><span className="grow">Cosa cucino con i prezzi di questa settimana?</span><span aria-hidden="true">›</span></Link>
       <ShoppingList
         prefs={data.prefs}
         trippel={trippel}
@@ -122,12 +126,14 @@ function PricesView({ data, chainById, itemById, cheapest, priced }: {
             const worst = Math.max(...others)
             const saving = others.length > 1 && worst > 0 ? Math.round((1 - best.realPerUnit / worst) * 100) : 0
             return (
-              <li key={item.id} className="row">
-                <Link className="grow price-name" to={`/statistiche/voce/${item.id}`}>
-                  {item.name}
-                  {saving >= 5 && <span className="muted small" style={{ display: 'block' }}>−{saving}% sulla più cara</span>}
-                </Link>
-                <span className="chip" style={chainChip(chain?.color)}>{chain?.name ?? best.chainId}</span>
+              <li key={item.id} className="row price-row">
+                <span className="grow price-main">
+                  <Link className="price-name" to={`/statistiche/voce/${item.id}`}>{item.name}</Link>
+                  <span className="price-tags">
+                    <span className="chip" style={chainChip(chain?.color)}>{chain?.name ?? best.chainId}</span>
+                    {saving >= 5 && <span className="small price-save">−{saving}% sulla più cara</span>}
+                  </span>
+                </span>
                 <span className="stack" style={{ gap: 0, textAlign: 'right' }}>
                   <strong>{formatNOK(best.realPerUnit)}/{UNIT_LABEL[item.unit]}</strong>
                   <span className="muted small">

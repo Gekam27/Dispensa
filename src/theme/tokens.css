@@ -1,37 +1,143 @@
-/* Dispensa – token di design. I componenti (base.css) usano solo queste variabili. */
+/*
+ * Dispensa – token di design. I componenti (base.css e i css dei moduli) usano solo queste variabili.
+ *
+ * Direzione: "dispensa nordica". Carta d'avena calda come fondo, superfici bianche pulite,
+ * un verde basilico profondo come colore del marchio, pomodoro e zafferano come accenti
+ * caldi (solo per segnali: sforato, attenzione). Numeri grandi, arrotondati, tabellari.
+ */
 :root {
-  --color-bg: #f7f7f2;
+  color-scheme: light dark;
+
+  /* ── Colori: fondo e superfici ─────────────────────────────────────── */
+  --color-bg: #f5f2ea;              /* avena */
+  --color-bg-2: #ede8dc;            /* avena più scura, per incavi e tracce */
   --color-surface: #ffffff;
-  --color-line: #e6e4dc;
-  --color-text: #1d2420;
-  --color-muted: #66706a;
-  --color-primary: #1f6f4a;
+  --color-surface-2: #faf8f3;       /* superficie dentro una card (campi, liste) */
+  --color-sunken: #f0ece3;
+  --color-line: #e7e1d4;
+  --color-line-strong: #d6cfbf;
+  --color-hairline: rgb(60 50 30 / 0.08);
+
+  /* ── Colori: testo ─────────────────────────────────────────────────── */
+  --color-text: #1b211d;
+  --color-text-2: #3d443f;
+  --color-muted: #6a6a60;           /* 5.0:1 su avena, 5.6:1 su bianco */
+  --color-faint: #8d8b80;
+
+  /* ── Colori: marchio e segnali ─────────────────────────────────────── */
+  --color-primary: #1c6b47;         /* basilico: 6.4:1 su bianco */
+  --color-primary-strong: #145537;
   --color-primary-ink: #ffffff;
-  --color-warn: #c77700;
-  --color-danger: #c0362c;
-  --font-body: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --text-sm: 0.85rem;
-  --text-md: 1rem;
-  --text-xl: 2rem;
-  --radius: 14px;
+  --color-primary-soft: #e3efe6;
+  --color-primary-soft-ink: #14523a;
+  --color-accent: #d4572f;          /* pomodoro */
+  --color-warn: #a86200;            /* zafferano scuro: 4.7:1 su bianco */
+  --color-warn-soft: #fbeed6;
+  --color-danger: #c03a2b;
+  --color-danger-soft: #fbe5e0;
+  --color-good: #1c6b47;
+
+  /* Card "eroe" (sempre scura e verde, in chiaro e in scuro) */
+  --hero-bg: radial-gradient(120% 140% at 100% 0%, #2f8a5f 0%, #1c6b47 38%, #10422c 100%);
+  --hero-bg-over: radial-gradient(120% 140% at 100% 0%, #e0714b 0%, #b5432a 45%, #6e2416 100%);
+  --hero-ink: #ffffff;
+  --hero-ink-2: rgb(255 255 255 / 0.78);
+
+  /* ── Tipografia ────────────────────────────────────────────────────── */
+  --font-body: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-num: ui-rounded, 'SF Pro Rounded', -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  --text-2xs: 0.6875rem;  /* 11 */
+  --text-xs: 0.75rem;     /* 12 */
+  --text-sm: 0.875rem;    /* 14 */
+  --text-md: 1rem;        /* 16 */
+  --text-lg: 1.0625rem;   /* 17: titoli delle card, come iOS */
+  --text-xl: 2.125rem;    /* 34: numeri hero nelle card */
+  --text-title: 2.125rem; /* 34: large title iOS */
+  --text-hero: 3.75rem;   /* 60: il numero del giorno */
+
+  /* ── Spazi (griglia da 4) ──────────────────────────────────────────── */
+  --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
   --space-4: 1rem;
   --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+
+  /* ── Forme ─────────────────────────────────────────────────────────── */
+  --radius-xs: 8px;
+  --radius-sm: 12px;
+  --radius: 20px;
+  --radius-lg: 26px;
+  --radius-pill: 999px;
+
+  /* ── Elevazione ────────────────────────────────────────────────────── */
+  --shadow-xs: 0 1px 1px rgb(60 45 20 / 0.04);
+  --shadow: 0 0 0 0.5px rgb(60 45 20 / 0.04), 0 1px 2px rgb(60 45 20 / 0.05), 0 6px 20px -6px rgb(60 45 20 / 0.08);
+  --shadow-lg: 0 1px 2px rgb(30 25 10 / 0.06), 0 12px 32px -8px rgb(30 25 10 / 0.18);
+  --shadow-hero: 0 1px 2px rgb(16 66 44 / 0.25), 0 16px 36px -12px rgb(16 66 44 / 0.55);
+  --shadow-btn: 0 1px 0 rgb(255 255 255 / 0.18) inset, 0 1px 2px rgb(16 66 44 / 0.25), 0 6px 16px -6px rgb(16 66 44 / 0.45);
+
+  /* ── Vetro (tab bar) ───────────────────────────────────────────────── */
+  --glass-bg: rgb(255 255 255 / 0.72);
+  --glass-border: rgb(255 255 255 / 0.9);
+  --glass-shadow: 0 0 0 0.5px rgb(60 45 20 / 0.10), 0 10px 30px -6px rgb(40 30 10 / 0.22);
+
+  /* ── Movimento ─────────────────────────────────────────────────────── */
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --dur-fast: 120ms;
+  --dur: 220ms;
+
+  /* ── Layout ────────────────────────────────────────────────────────── */
   --nav-height: 64px;
+  --nav-gap: 10px;
   --content-max: 560px;
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 4px 12px rgb(0 0 0 / 0.04);
+  --focus-ring: 0 0 0 3px var(--color-bg), 0 0 0 5px var(--color-primary);
 }
+
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-bg: #121614;
-    --color-surface: #1c2220;
-    --color-line: #2c3430;
-    --color-text: #eef2ef;
-    --color-muted: #9aa59f;
-    --color-primary: #4cc38a;
-    --color-primary-ink: #0d1a13;
-    --color-danger: #f0776c;
-    --shadow: none;
+    --color-bg: #0f1211;
+    --color-bg-2: #171b19;
+    --color-surface: #191d1b;
+    --color-surface-2: #1f2421;
+    --color-sunken: #141816;
+    --color-line: #2a302c;
+    --color-line-strong: #3a423d;
+    --color-hairline: rgb(255 255 255 / 0.07);
+
+    --color-text: #eef1ec;
+    --color-text-2: #cfd5cf;
+    --color-muted: #9ba49d;           /* 7:1 sulla superficie */
+    --color-faint: #78817a;
+
+    --color-primary: #5fcf98;         /* basilico chiaro */
+    --color-primary-strong: #7ddcad;
+    --color-primary-ink: #06180f;
+    --color-primary-soft: rgb(95 207 152 / 0.14);
+    --color-primary-soft-ink: #8fe3b9;
+    --color-accent: #f08a62;
+    --color-warn: #f0b24a;
+    --color-warn-soft: rgb(240 178 74 / 0.14);
+    --color-danger: #f3806f;
+    --color-danger-soft: rgb(243 128 111 / 0.14);
+    --color-good: #5fcf98;
+
+    --hero-bg: radial-gradient(120% 140% at 100% 0%, #2c7f57 0%, #19573b 42%, #0c2c1e 100%);
+    --hero-bg-over: radial-gradient(120% 140% at 100% 0%, #c25a39 0%, #8a3320 45%, #3e150c 100%);
+
+    --shadow-xs: none;
+    --shadow: 0 0 0 0.5px rgb(255 255 255 / 0.02), 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 8px 24px -10px rgb(0 0 0 / 0.6);
+    --shadow-lg: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 16px 40px -10px rgb(0 0 0 / 0.7);
+    --shadow-hero: 0 1px 0 rgb(255 255 255 / 0.08) inset, 0 16px 40px -14px rgb(0 0 0 / 0.8);
+    --shadow-btn: 0 1px 0 rgb(255 255 255 / 0.25) inset, 0 6px 18px -8px rgb(95 207 152 / 0.45);
+
+    --glass-bg: rgb(30 35 32 / 0.68);
+    --glass-border: rgb(255 255 255 / 0.08);
+    --glass-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.6), 0 12px 32px -6px rgb(0 0 0 / 0.7);
   }
 }

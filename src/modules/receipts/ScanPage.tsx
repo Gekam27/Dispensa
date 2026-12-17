@@ -218,7 +218,7 @@ export function ScanPage() {
       {queuedNote && <p className="card small" role="status">{queuedNote}</p>}
 
       {phase.kind === 'pick' && (
-        <div className="stack">
+        <div className="stack scan-options">
           <input ref={input} type="file" accept="image/*" capture="environment" hidden onChange={(e) => onPhoto(e.target.files?.[0])} />
           <button className="btn btn-primary btn-block" onClick={() => input.current?.click()}>📷 Fotografa lo scontrino</button>
           <input ref={later} type="file" accept="image/*" capture="environment" hidden onChange={(e) => onLater(e.target.files?.[0])} />
