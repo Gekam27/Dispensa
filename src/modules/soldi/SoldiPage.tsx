@@ -97,7 +97,7 @@ function SoldiBody({ d, reload, current, now }: { d: SoldiData; reload: () => vo
                     <span className="s-ico" aria-hidden="true">🧾</span>
                     <span className="s-what">
                       <span className="s-name">Scontrino {d.chainName(r.chain_id)}</span>
-                      <span className="s-meta"><span className="s-tag warn">quale pagamento?</span>{m.paymentIds.length} possibili</span>
+                      <span className="s-meta"><span className="s-tag warn">quale pagamento?</span><span>{m.paymentIds.length} possibili</span></span>
                     </span>
                     <span className="s-amt">{formatNOK(r.total)}</span>
                   </button>
@@ -210,7 +210,7 @@ function Movements({ d, now, onOpen, onReceipt }: { d: SoldiData; now: Date; onO
                       <span className="s-ico" aria-hidden="true">🛒</span>
                       <span className="s-what">
                         <span className="s-name">{d.chainName(m.receipt.chain_id)}</span>
-                        <span className="s-meta">Spesa · <span className="s-tag">scontrino</span>{timeFmt.format(new Date(m.at))}</span>
+                        <span className="s-meta"><span>Spesa</span><span className="s-tag">scontrino</span><span>{timeFmt.format(new Date(m.at))}</span></span>
                       </span>
                       <span className="s-amt">{formatNOK(m.amount)}</span>
                     </button>
@@ -237,13 +237,13 @@ export function PaymentRow({ p, category, onOpen, reason }: { p: Payment; catego
       <span className="s-what">
         <span className="s-name">{p.merchant}</span>
         <span className="s-meta">
-          {c ? c.label : 'Senza categoria'}
+          <span>{c ? c.label : 'Senza categoria'}</span>
           {p.status === 'ignored' && <span className="s-tag">ignorato</span>}
           {p.receipt_id && <span className="s-tag ok">✓ scontrino</span>}
           {(reason || why === 'amount' || why === 'duplicate') && why && <span className="s-tag warn">{REASON[why]}</span>}
           {p.source === 'auto' && p.status === 'new' && !why && <span className="s-tag auto">auto</span>}
           {p.source === 'manual' && <span className="s-tag">manuale</span>}
-          {!reason && timeFmt.format(new Date(p.paid_at))}
+          {!reason && <span>{timeFmt.format(new Date(p.paid_at))}</span>}
         </span>
       </span>
       <span className={`s-amt ${amtClass}`}>

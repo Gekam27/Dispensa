@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { getData, type Payment, type PaymentPatch, type SpendCategory } from '../../data'
 import { formatNOK } from '../../domain/money'
@@ -60,7 +61,8 @@ export function PaymentSheet({ payment: p, d, onClose, onSaved }: { payment: Pay
 
   const parsed = parseAmount(amount)
   const c = spendCategory(cls.category)
-  return (
+  // Portale nel body: la pagina (animata) crea un contesto di sovrapposizione che terrebbe il foglio sotto la tab bar.
+  return createPortal(
     <div className="s-backdrop" onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
       <div className="s-sheet" role="dialog" aria-modal="true" aria-labelledby="s-sheet-title">
         <span className="s-grip" aria-hidden="true" />
@@ -145,6 +147,7 @@ export function PaymentSheet({ payment: p, d, onClose, onSaved }: { payment: Pay
         </div>
         {err && <p className="error" role="alert">{err}</p>}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
