@@ -164,7 +164,8 @@ export interface CurrentPrice {
   product_id: string | null
   price: number
   price_per_unit: number
-  source: PriceSource
+  /** 'base': prezzo base dalla repo (src/domain/prices/base), solo dove manca un tuo prezzo. Mai nel database. */
+  source: PriceSource | 'base'
   observed_at: string
 }
 

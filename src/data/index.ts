@@ -10,6 +10,21 @@ let current: Promise<DataSource> | null = null
 
 /** La sorgente dati dell'app: Supabase se configurato, altrimenti dati di prova in memoria. */
 export function getData(): Promise<DataSource> {
-  current ??= isDemo ? demoSource() : Promise.resolve(supabaseSource(supabase!))
+  current ??= isDemo ? demoSource() : Promise.resolve(withBasePrices(supabaseSource(supabase!)))
   return current
+}
+
+/**
+ * I prezzi correnti con in più i prezzi base della repo dove manca un tuo prezzo
+ * (src/domain/prices/basePrices.ts). Non in demo: lì i prezzi sono già inventati.
+ */
+export function withBasePrices(ds: DataSource): DataSource {
+  const wrapped: DataSource = Object.create(ds)
+  wrapped.listCurrentPrices = async (itemId) => {
+    const { loadBasePrices, mergeBasePrices } = await import('../domain/prices/basePrices')
+    const [current, base] = await Promise.all([ds.listCurrentPrices(itemId), loadBasePrices()])
+    if (!base.length) return current
+    return mergeBasePrices(current, await ds.listItems(), base, { itemId })
+  }
+  return wrapped
 }
