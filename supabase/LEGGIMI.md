@@ -6,8 +6,8 @@
    **North EU (Stockholm)**. Il piano gratuito basta (si mette in pausa dopo una settimana
    senza uso: basta riaprire l'app/dashboard per risvegliarlo).
 2. **SQL Editor › New query**: incolla ed esegui, in ordine, tutti i file di `migrations/`
-   (`0001_schema_base.sql`, `0002_dati_iniziali.sql`, … fino all'ultimo, oggi `0006_salva_scontrino.sql`,
-   che salva ogni scontrino in una sola transazione). Le migrazioni future hanno il numero
+   (`0001_schema_base.sql`, `0002_dati_iniziali.sql`, … fino all'ultimo, oggi `0007_permessi.sql`,
+   che dà i permessi alle API: senza, i progetti Supabase nuovi rispondono "permission denied"). Le migrazioni future hanno il numero
    successivo: si eseguono solo quelle nuove.
 3. **Authentication › Users › Add user › Create new user**: la tua email e una password,
    spunta **Auto Confirm User**.

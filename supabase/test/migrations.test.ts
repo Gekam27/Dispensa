@@ -40,6 +40,21 @@ describe('migrazioni', () => {
     expect(cats.rows.length).toBeGreaterThan(5)
   })
 
+  it('permessi espliciti (0007): anon non legge niente, service_role sì', async () => {
+    await db.exec('set role anon')
+    try {
+      await expect(db.query('select 1 from v_line_spend')).rejects.toThrow(/permission denied/)
+    } finally {
+      await db.exec('reset role')
+    }
+    await db.exec('set role service_role')
+    try {
+      expect((await db.query('select count(*) from chains')).rows.length).toBe(1)
+    } finally {
+      await db.exec('reset role')
+    }
+  })
+
   it('RLS: ogni utente vede solo i suoi dati', async () => {
     await as(A, () => db.exec(`insert into items (name, unit) values ('Macinato', 'kg')`))
     const mine = await as(A, () => db.query('select * from items'))
