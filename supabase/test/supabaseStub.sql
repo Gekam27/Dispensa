@@ -15,5 +15,7 @@ create function storage.foldername(name text) returns text[] language sql immuta
   $$ select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
 grant usage on schema storage to authenticated;
 grant all on storage.objects to authenticated;
--- Supabase dà questi permessi di default sulle tabelle del schema public.
-alter default privileges in schema public grant all on tables to authenticated;
+create role service_role nologin bypassrls;
+-- I progetti Supabase nuovi NON danno permessi di default sulle tabelle del schema public:
+-- li dà la migrazione 0007. Qui solo l'accesso allo schema, come su Supabase.
+grant usage on schema public to authenticated, anon, service_role;
