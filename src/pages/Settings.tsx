@@ -82,9 +82,9 @@ export function Settings() {
         </label>
       </div>
       <BackupCard />
-      <Link className="card row" to="/prezzi/impostazioni"><span className="grow">⏱️ Tempo, Trippel-Trumf e bonus per categoria</span><span aria-hidden="true">›</span></Link>
-      <Link className="card row" to="/coinquilini"><span className="grow">👥 Coinquilini e chi deve cosa</span><span aria-hidden="true">›</span></Link>
-      <Link className="card row" to="/cucina"><span className="grow">🍝 Cucina: menu della settimana e Indice Nonna</span><span aria-hidden="true">›</span></Link>
+      <Link className="card row nav-card" to="/prezzi/impostazioni"><span className="nav-ico" aria-hidden="true">⏱️</span><span className="grow">Tempo, Trippel-Trumf e bonus per categoria</span><span aria-hidden="true">›</span></Link>
+      <Link className="card row nav-card" to="/coinquilini"><span className="nav-ico" aria-hidden="true">👥</span><span className="grow">Coinquilini e chi deve cosa</span><span aria-hidden="true">›</span></Link>
+      <Link className="card row nav-card" to="/cucina"><span className="nav-ico" aria-hidden="true">🍝</span><span className="grow">Cucina: menu della settimana e Indice Nonna</span><span aria-hidden="true">›</span></Link>
       {saved && <p className="muted small" role="status">Salvato.</p>}
       {!isDemo && <button className="btn" onClick={() => supabase!.auth.signOut()}>Esci</button>}
       <p className="muted small">Dispensa {__APP_VERSION__}</p>
