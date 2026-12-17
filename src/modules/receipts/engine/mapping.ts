@@ -28,7 +28,7 @@ const BRAND_WORDS = new Set([
 ])
 
 type Entry = [name: string, category: string, unit: Unit, keywords: string]
-/** Dizionario: voce (italiano, come la usa Mario) ← parole norvegesi dello scontrino. Categorie = tabella categories. */
+/** Dizionario: voce (in italiano) ← parole norvegesi dello scontrino. Categorie = tabella categories. */
 const DICTIONARY: Entry[] = [
   ['Macinato', 'carne', 'kg', 'kjøttdeig karbonadedeig deig'],
   ['Pollo', 'carne', 'kg', 'kylling kyllingfilet kyllinglår kyllingbryst'],

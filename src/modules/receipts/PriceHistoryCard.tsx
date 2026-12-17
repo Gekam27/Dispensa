@@ -5,8 +5,9 @@ import type { ImportResult, Report } from '../../domain/prices/priceHistory'
 import { invalidateDashboard } from '../dashboard/useDashboard'
 
 /**
- * Prezzi dal resoconto dei vecchi scontrini (ago–dic 2026, Trondheim), oppure da un altro file
- * nello stesso formato: diventano i prezzi di partenza per voce e catena.
+ * Prezzi dal resoconto dei vecchi scontrini (.md con una tabella per negozio), caricato dal
+ * telefono o dal computer: diventano i prezzi di partenza per voce e catena. Il file resta
+ * sul dispositivo e nel tuo database, non nella repo (che è pubblica).
  */
 export function PriceHistoryCard() {
   const [busy, setBusy] = useState(false)
@@ -34,22 +35,17 @@ export function PriceHistoryCard() {
     }
   }
 
-  const bundled = () => import('../../domain/prices/storico/scontrini-trondheim-2026.md?raw').then((m) => m.default)
-
   return (
     <details className="card">
       <summary><b>Prezzi dai tuoi vecchi scontrini</b></summary>
       <div className="stack" style={{ marginTop: 8 }}>
         <p className="small">
-          Il resoconto dei tuoi scontrini da agosto a dicembre 2026 (Rema, Kiwi, Bunnpris, Coop, Meny…) diventa il
+          Il resoconto dei tuoi vecchi scontrini (file .md, una tabella per negozio) diventa il
           punto di partenza dei prezzi: per ogni voce e catena il prezzo pieno che hai pagato, e i nomi sugli scontrini
           vengono riconosciuti subito alla prossima scansione. Non aggiunge spese: sono solo prezzi.
         </p>
-        <button className="btn btn-primary" disabled={busy} onClick={() => run(bundled)}>
-          {busy ? 'Carico…' : 'Carica il resoconto agosto–dicembre 2026'}
-        </button>
-        <label className="btn">
-          📂 Un altro resoconto (.md, stesso formato)
+        <label className="btn btn-primary">
+          {busy ? 'Carico…' : '📂 Scegli il resoconto (.md)'}
           <input type="file" accept=".md,.txt,text/markdown,text/plain" hidden disabled={busy}
             onChange={(e) => { const f = e.target.files?.[0]; if (f) run(() => f.text()) }} />
         </label>

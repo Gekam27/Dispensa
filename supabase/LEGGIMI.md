@@ -1,6 +1,6 @@
 # Supabase per Dispensa (piano gratuito)
 
-## Da fare una volta (Mario), circa 10 minuti
+## Da fare una volta, circa 10 minuti
 
 1. Su <https://supabase.com> crea un progetto, regione **Central EU (Frankfurt)** o
    **North EU (Stockholm)**. Il piano gratuito basta (si mette in pausa dopo una settimana

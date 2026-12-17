@@ -1,6 +1,6 @@
 // Resoconto prezzi dai vecchi scontrini (markdown con una tabella per negozio, come
-// storico/scontrini-trondheim-2026.md) → prezzi "veri" (fonte 'receipt') e abbinamenti
-// riga → voce, così i prezzi base partono dai prezzi che Mario ha pagato davvero e
+// src/domain/prices/fixtures/resoconto-esempio.md) → prezzi "veri" (fonte 'receipt') e abbinamenti
+// riga → voce, così i prezzi base partono dai prezzi pagati davvero e
 // la scansione riconosce subito i nomi già visti sugli scontrini.
 
 import type { DataSource } from '../../data/source'
