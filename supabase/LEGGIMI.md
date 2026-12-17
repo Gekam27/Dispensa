@@ -6,8 +6,10 @@
    **North EU (Stockholm)**. Il piano gratuito basta (si mette in pausa dopo una settimana
    senza uso: basta riaprire l'app/dashboard per risvegliarlo).
 2. **SQL Editor › New query**: incolla ed esegui, in ordine, tutti i file di `migrations/`
-   (`0001_schema_base.sql`, `0002_dati_iniziali.sql`, … fino all'ultimo, oggi `0008_sicurezza.sql`,
-   che dà i permessi alle API: senza, i progetti Supabase nuovi rispondono "permission denied"). Le migrazioni future hanno il numero
+   (`0001_schema_base.sql`, `0002_dati_iniziali.sql`, … fino all'ultimo, oggi `0009_soldi.sql`;
+   `0007_permessi.sql` dà i permessi alle API: senza, i progetti Supabase nuovi rispondono "permission denied";
+   `0008_sicurezza.sql` lascia entrare solo te). Dopo `0009_soldi.sql` esegui la query di verifica dei permessi
+   che trovi in testa al file: deve uscire una sola funzione, `ingest_payment`. Le migrazioni future hanno il numero
    successivo: si eseguono solo quelle nuove.
 3. **Authentication › Users › Add user › Create new user**: la tua email e una password,
    spunta **Auto Confirm User**.
@@ -37,7 +39,12 @@
 | `flatmates` / `line_shares` | Coinquilini e quote delle righe condivise. |
 | `user_settings` | Budget, soglia "secondo negozio", gestione pant. |
 | `loyalty_settings` | % di bonus per programma (Trumf, Æ, Coop). |
+| `payments` | Scheda Soldi: ogni spesa, arrivata da sola da Apple Pay (Comando Rapido) o aggiunta a mano. `receipt_id` = scontrino abbinato (non si conta due volte). |
+| `merchant_rules` | "Questo negozio = questa categoria", imparato dalle tue correzioni. |
+| `private.payment_tokens` | Chiavi dei dispositivi per i pagamenti automatici: solo l'impronta sha256, schema non esposto. |
 | bucket `receipts` | Foto degli scontrini, private, in `<id utente>/<id scontrino>.jpg`. |
+
+Funzioni: `ingest_payment` è l'unica chiamabile senza login (ruolo anon): con una chiave valida imbuca un pagamento e non restituisce niente.
 
 Viste: `v_product_prices` (ultimo prezzo per prodotto e catena, per le alternative più economiche), `v_line_spend` (spesa vera per riga: senza pant, al netto del bonus) e
 `v_current_prices` (per voce e catena: l'ultimo prezzo da scontrino vince sempre su quello API).
