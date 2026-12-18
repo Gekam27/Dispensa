@@ -9,5 +9,5 @@ export interface AppModule {
   /** Rotte relative alla radice dell'app, es. { path: 'scontrini/nuovo', element: <Scan /> }. */
   routes: { path: string; element: ReactNode }[]
   /** Scheda nella barra in basso (al massimo 5 in tutto). */
-  tab?: { path: string; label: string; icon: string; order: number }
+  tab?: { path: string; label: string; order: number }
 }

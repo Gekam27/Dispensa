@@ -27,7 +27,7 @@ describe('Soldi (dati demo)', () => {
     // un rimborso in verde con il +
     expect(screen.getAllByText('+499,00 kr').length).toBeGreaterThan(0)
     // lo scontrino abbinato al pagamento: etichetta, e conta una volta sola
-    expect(screen.getAllByText('✓ scontrino').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('scontrino').length).toBeGreaterThan(0)
   })
 
   it('correzione della categoria in un tocco, con "anche le prossime volte"', async () => {
@@ -106,7 +106,7 @@ describe('Budget, categorie, spese fisse, entrate', () => {
     at('/soldi/categorie')
     fireEvent.click(await screen.findByText('+ Nuova categoria di spesa'))
     fireEvent.change(screen.getByPlaceholderText(/Palestra, Gatto/), { target: { value: 'Gatto' } })
-    fireEvent.click(screen.getByText('🐾'))
+    fireEvent.click(screen.getByRole('button', { name: 'Icona animali' }))
     fireEvent.click(screen.getByText('Crea'))
     expect(await screen.findByText('Gatto')).toBeInTheDocument()
     const ds = await getData()
@@ -160,7 +160,7 @@ describe('Collega pagamenti automatici', () => {
     // niente gergo tecnico nel testo
     expect(document.body.textContent).not.toMatch(/\btoken\b|\bAPI\b|\bRPC\b/)
     fireEvent.click(screen.getByText('Manda una spesa di prova'))
-    expect(await screen.findByText(/Arrivata ✓/)).toBeInTheDocument()
+    expect(await screen.findByText(/Arrivata/)).toBeInTheDocument()
     const ds = await getData()
     expect((await ds.listPayments()).some((p) => p.merchant === 'Prova Dispensa')).toBe(true)
     expect(key.textContent).toBeTruthy()

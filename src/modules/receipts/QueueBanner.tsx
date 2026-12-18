@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getData } from '../../data'
 import { flushQueue, listQueue, onQueueChange, removeQueued, type QueueEntry } from './queue'
+import { Ink } from '../../ui/ink'
 
 /** In cima alla lista scontrini: foto da leggere e scontrini in attesa di rete. */
 export function QueueBanner({ onSent }: { onSent?: () => void }) {
@@ -31,7 +32,7 @@ export function QueueBanner({ onSent }: { onSent?: () => void }) {
               <li key={p.id} className="row small">
                 <span className="grow">Scattata {new Date(p.created_at).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
                 <Link className="btn" to={`/scontrini/nuovo?coda=${p.id}`}>Leggi</Link>
-                <button className="btn" aria-label="Elimina foto" onClick={() => removeQueued(p.id)}>✕</button>
+                <button className="btn" aria-label="Elimina foto" onClick={() => removeQueued(p.id)}><Ink name="close" size={18} /></button>
               </li>
             ))}
           </ul>

@@ -98,7 +98,7 @@ function ForecastBody({ d, reload }: { d: HomeData; reload: () => void }) {
           {acc && (
             <p className="small">
               Sulle ultime {acc.count} spese {acc.avgOver > 0.02 ? <>spendi in media <b>il {Math.round(acc.avgOver * 100)}% in più</b> di quanto pensi.</>
-                : acc.avgOver < -0.02 ? <>spendi in media il {Math.round(-acc.avgOver * 100)}% in meno di quanto pensi. 👏</> : <>ci azzecchi quasi sempre. 🎯</>}
+                : acc.avgOver < -0.02 ? <>spendi in media il {Math.round(-acc.avgOver * 100)}% in meno di quanto pensi.</> : <>ci azzecchi quasi sempre.</>}
             </p>
           )}
           <ul className="d-list">

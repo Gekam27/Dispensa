@@ -15,6 +15,7 @@ import { Alternatives } from './Alternatives'
 import { ExportPricesButton } from './ExportPricesButton'
 import { loadPrefs, REMINDERS, savePrefs, type PricePrefs } from './prefs'
 import './prices.css'
+import { Ink, ScaleArt } from '../../ui/ink'
 
 const CHAINS_KEY = 'dispensa.catene-lista'
 const ING = 'ing:'
@@ -82,22 +83,26 @@ function PricesView({ data, chainById, itemById, cheapest, priced }: {
 
   return (
     <section className="page stack">
-      <div className="row">
-        <h1 className="grow">Prezzi</h1>
-        <Link className="btn" to="/prezzi/impostazioni" aria-label="Impostazioni prezzi">
+      <div className="ink-head">
+        <div className="grow">
+          <h1>Prezzi</h1>
+          <p className="muted small">Dove costa meno, voce per voce.</p>
+        </div>
+        <ScaleArt />
+        <Link className="btn ink-head-btn" to="/prezzi/impostazioni" aria-label="Impostazioni prezzi">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
             <path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2.2" /><circle cx="9" cy="17" r="2.2" />
           </svg>
         </Link>
       </div>
       <nav className="row small quick-links" aria-label="Controlli prezzi">
-        <Link className="pill" to="/prezzi/vero-sconto">🔍 Vero sconto?</Link>
-        <Link className="pill" to="/domenica">🕰️ Tassa della domenica</Link>
-        <Link className="pill" to="/scontrini/importa">🧾 Prezzi dai vecchi scontrini</Link>
+        <Link className="pill" to="/prezzi/vero-sconto">Vero sconto?</Link>
+        <Link className="pill" to="/domenica">Tassa della domenica</Link>
+        <Link className="pill" to="/scontrini/importa">Prezzi dai vecchi scontrini</Link>
         <ExportPricesButton className="pill" />
       </nav>
       {trippel && <TrippelBanner day={trippel} percent={data.prefs.trippel.percent} />}
-      <Link className="card row nav-card" to="/cucina"><span className="nav-ico" aria-hidden="true">🍝</span><span className="grow">Cosa cucino con i prezzi di questa settimana?</span><span aria-hidden="true">›</span></Link>
+      <Link className="card row nav-card" to="/cucina"><span className="nav-ico" aria-hidden="true"><Ink name="bowl" /></span><span className="grow">Cosa cucino con i prezzi di questa settimana?</span><span aria-hidden="true">›</span></Link>
       <ShoppingList
         prefs={data.prefs}
         trippel={trippel}
@@ -154,7 +159,7 @@ function TrippelBanner({ day, percent }: { day: TrippelDay; percent: number }) {
   const when = day.daysAway === 0 ? 'Oggi' : day.daysAway === 1 ? 'Domani' : `Fra ${day.daysAway} giorni`
   return (
     <div className={`card row trippel${day.daysAway === 0 ? ' today' : ''}`} role="status">
-      <span aria-hidden="true" style={{ fontSize: '1.5rem' }}>🟢</span>
+      <span aria-hidden="true" className="ink-dot ok" />
       <span className="grow stack" style={{ gap: 0 }}>
         <strong>{when}: Trippel-Trumf al {percent}%</strong>
         <span className="muted small">

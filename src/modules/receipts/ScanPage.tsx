@@ -14,6 +14,7 @@ import { invalidateDashboard } from '../dashboard/useDashboard'
 import { getGeminiKey, setGeminiKey } from './geminiKey'
 import { enqueuePhoto, enqueueReviewed, getQueued, isOfflineError, removeQueued } from './queue'
 import './receipts.css'
+import { Ink } from '../../ui/ink'
 
 type Phase =
   | { kind: 'pick' }
@@ -220,12 +221,12 @@ export function ScanPage() {
       {phase.kind === 'pick' && (
         <div className="stack scan-options">
           <input ref={input} type="file" accept="image/*" capture="environment" hidden onChange={(e) => onPhoto(e.target.files?.[0])} />
-          <button className="btn btn-primary btn-block" onClick={() => input.current?.click()}>📷 Fotografa lo scontrino</button>
+          <button className="btn btn-primary btn-block" onClick={() => input.current?.click()}><Ink name="camera" size={20} /> Fotografa lo scontrino</button>
           <input ref={later} type="file" accept="image/*" capture="environment" hidden onChange={(e) => onLater(e.target.files?.[0])} />
           <button className="btn btn-block" onClick={() => later.current?.click()}>⏳ Scatta ora, leggi dopo</button>
           <input ref={digital} type="file" accept="application/pdf,.pdf,image/*,text/plain" hidden onChange={(e) => onDigital(e.target.files?.[0])} />
-          <button className="btn btn-block" onClick={() => digital.current?.click()}>📄 Importa PDF o screenshot</button>
-          <button className="btn btn-block" onClick={pasteText}>📋 Incolla il testo dello scontrino</button>
+          <button className="btn btn-block" onClick={() => digital.current?.click()}><Ink name="file" size={20} /> Importa PDF o screenshot</button>
+          <button className="btn btn-block" onClick={pasteText}><Ink name="clipboard" size={20} /> Incolla il testo dello scontrino</button>
           {pasting != null && (
             <div className="card stack">
               <label className="field">
@@ -236,7 +237,7 @@ export function ScanPage() {
             </div>
           )}
           <button className="btn btn-block" onClick={manual}>Inserisci a mano</button>
-          <Link className="btn btn-block" to="/scontrini/importa">📂 Importa da file (Trumf, Coop, Æ)</Link>
+          <Link className="btn btn-block" to="/scontrini/importa"><Ink name="folder" size={20} /> Importa da file (Trumf, Coop, Æ)</Link>
           <p className="muted small">
             La lettura avviene sul telefono: la foto non va a nessun servizio esterno. La prima volta scarica circa 10 MB di dati OCR.
             Consiglio: scontrino steso, tutta la larghezza nella foto, buona luce.

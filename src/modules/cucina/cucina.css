@@ -8,17 +8,17 @@
 @media (prefers-color-scheme: dark) { .kitchen .seg .pill.active { background: var(--color-line-strong); } }
 .kitchen h2 { margin: 0; font-size: var(--text-lg); }
 .kitchen .tag {
-  font-size: var(--text-2xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 3px 9px; border-radius: var(--radius-pill);
+  font-size: var(--text-2xs); font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; padding: 3px 9px; border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--color-accent) 13%, transparent); color: color-mix(in srgb, var(--color-accent) 75%, var(--color-text)); border: 0; white-space: nowrap;
 }
-.kitchen .saving, .kitchen .drop { color: var(--color-good); font-weight: 750; font-variant-numeric: tabular-nums; }
+.kitchen .saving, .kitchen .drop { color: var(--color-good); font-weight: 500; font-variant-numeric: tabular-nums; }
 .kitchen .drop { display: inline-block; min-width: 3.2em; }
 .kitchen .dish { gap: var(--space-2); }
-.kitchen .dish > span:nth-child(2) strong { font-family: var(--font-num); font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; }
+.kitchen .dish > span:nth-child(2) strong { font-family: var(--font-num); font-size: 1.5rem; font-weight: 500; letter-spacing: -0.02em; }
 .kitchen .sub { gap: 2px; padding-left: var(--space-3); border-left: 2px solid var(--color-line-strong); }
 .kitchen .link-btn {
   display: inline-flex; align-items: center; min-height: 32px; margin-left: var(--space-2); padding: 0 10px; border: 0; border-radius: var(--radius-pill);
-  background: var(--color-primary-soft); color: var(--color-primary-soft-ink); cursor: pointer; font: inherit; font-weight: 650; font-size: var(--text-xs);
+  background: var(--color-primary-soft); color: var(--color-primary-soft-ink); cursor: pointer; font: inherit; font-weight: 500; font-size: var(--text-xs);
 }
 .kitchen summary { cursor: pointer; }
 .kitchen .hero .big { margin: 4px 0; }

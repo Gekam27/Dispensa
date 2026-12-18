@@ -9,6 +9,7 @@ import { PriceHistoryCard } from './PriceHistoryCard'
 import { groupReceipts, KNOWN, readImportFile, toParsed, type ImportReceipt } from './importer'
 import { saveReview } from './save'
 import './receipts.css'
+import { Ink } from '../../ui/ink'
 
 const TEMPLATE = `Hei!
 
@@ -114,13 +115,13 @@ export function ImportPage() {
             <li>Quando arriva il file (CSV o JSON), caricalo qui. Un PDF non si può leggere: in quel caso chiedi CSV o JSON.</li>
           </ol>
           <pre className="template" tabIndex={0}>{TEMPLATE}</pre>
-          <button className="btn" onClick={copy}>{copied ? '✓ Copiato' : '📋 Copia il testo'}</button>
+          <button className="btn" onClick={copy}>{copied ? 'Copiato' : 'Copia il testo'}</button>
           <p className="muted small">Funziona anche con qualsiasi CSV con una riga per articolo e colonne come data, negozio, prodotto, importo.</p>
         </div>
       </details>
 
       <label className="btn btn-primary btn-block">
-        📂 Scegli il file (CSV o JSON)
+        <Ink name="folder" size={20} /> Scegli il file (CSV o JSON)
         <input type="file" accept=".csv,.json,.txt,text/csv,application/json" hidden onChange={(e) => onFile(e.target.files?.[0])} />
       </label>
       {error && <p className="error" role="alert">{error}</p>}

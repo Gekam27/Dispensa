@@ -12,9 +12,9 @@ import { MODULES } from './modules'
 
 // HashRouter: GitHub Pages non sa riscrivere gli indirizzi, con # funziona ogni link.
 const TABS: Tab[] = [
-  { path: '/', label: 'Home', icon: '🏠', order: 10 },
+  { path: '/', label: 'Home', order: 10 },
   ...MODULES.flatMap((m) => (m.tab ? [{ ...m.tab, path: '/' + m.tab.path }] : [])),
-  { path: '/impostazioni', label: 'Altro', icon: '⚙️', order: 90 },
+  { path: '/impostazioni', label: 'Altro', order: 90 },
 ].sort((a, b) => a.order - b.order)
 
 export default function App() {

@@ -67,8 +67,8 @@ export default defineConfig(({ mode }) => ({
         scope: './',
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#F7F7F2',
-        theme_color: '#1F6F4A',
+        background_color: '#F6EEEA',
+        theme_color: '#F6EEEA',
         // Android: "Condividi → Dispensa" da app Trumf/Coop/Rema, PDF e screenshot (gestito in src/sw, modulo scontrini).
         share_target: {
           action: './condividi-scontrino',

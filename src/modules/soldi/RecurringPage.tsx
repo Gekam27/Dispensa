@@ -12,6 +12,7 @@ import { invalidateDashboard } from '../dashboard/useDashboard'
 import { MigrationNote } from './SoldiPage'
 import { loadBudgetSetup, syncRecurring } from './useSoldi'
 import './soldi.css'
+import { Ink, CatIcon } from '../../ui/ink'
 
 /** Soldi › Spese fisse: affitto, telefono, abbonamenti, stipendio. Ogni mese, il giorno giusto, diventano un movimento. */
 export function RecurringPage() {
@@ -43,7 +44,7 @@ export function RecurringPage() {
                       return (
                         <li key={r.id} className={r.active ? '' : 'off'}>
                           <button className="s-recrow" onClick={() => setEditing(r)}>
-                            <span className="s-ico" aria-hidden="true">{c?.icon ?? '🔁'}</span>
+                            <span className="s-ico" aria-hidden="true">{c ? <CatIcon icon={c.icon} label={c.label} /> : <Ink name="repeat" />}</span>
                             <span className="s-what">
                               <span className="s-name">{r.label}</span>
                               <span className="s-meta">{dayLabel(r.day_of_month)} · {c?.label ?? 'Altro'}{r.active ? '' : ' · in pausa'}</span>
@@ -152,7 +153,7 @@ function RecurringForm({ initial, kind, cats, onClose, onSaved }: {
       <div className="s-cats" role="group" aria-label="Categoria">
         {choices.map((c) => (
           <button key={c.id} type="button" className="s-cat" aria-pressed={category === c.id} onClick={() => setCategory(c.id)}>
-            <span aria-hidden="true">{c.icon}</span><span>{c.label}</span>
+            <CatIcon icon={c.icon} label={c.label} size={20} /><span>{c.label}</span>
           </button>
         ))}
       </div>

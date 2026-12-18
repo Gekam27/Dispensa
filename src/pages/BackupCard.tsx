@@ -78,7 +78,7 @@ export function BackupCard() {
         {last ? ` Ultimo backup: ${new Date(last).toLocaleDateString('it-IT')}.` : ' Non hai ancora fatto un backup.'}
       </p>
       <button className="btn" onClick={exportJson} disabled={busy}>⬇️ Scarica backup completo (JSON)</button>
-      <button className="btn" onClick={exportCsv} disabled={busy}>📄 Scarica gli articoli in CSV</button>
+      <button className="btn" onClick={exportCsv} disabled={busy}>Scarica gli articoli in CSV</button>
       <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => pick(e.target.files?.[0])} />
       {pending ? (
         <div className="stack" style={{ gap: 8 }}>

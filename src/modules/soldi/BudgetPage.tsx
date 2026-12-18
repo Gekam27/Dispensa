@@ -11,6 +11,7 @@ import { MigrationNote } from './SoldiPage'
 import { loadHistory, type SoldiHistory } from './useHistory'
 import { useAsync } from '../../ui/hooks'
 import './soldi.css'
+import { CatIcon } from '../../ui/ink'
 
 const num = (v: string) => {
   const n = Number(v.replace(/\s/g, '').replace(',', '.'))
@@ -94,7 +95,7 @@ function BudgetForm({ h, needsMigration }: { h: SoldiHistory; needsMigration: bo
         <ul className="s-budget-list">
           {expense.map((c) => (
             <li key={c.id}>
-              <span className="s-ico" aria-hidden="true">{c.icon}</span>
+              <span className="s-ico" aria-hidden="true"><CatIcon icon={c.icon} label={c.label} /></span>
               {c.id === 'spesa' ? (
                 <span className="grow">
                   <b>{c.label}</b>

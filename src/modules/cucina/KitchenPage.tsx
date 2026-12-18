@@ -10,6 +10,7 @@ import { formatNOK } from '../../domain/money'
 import { useAsync } from '../../ui/hooks'
 import { followIngredient, loadKitchen, type Kitchen } from './load'
 import './cucina.css'
+import { Ink } from '../../ui/ink'
 
 const KIND: Record<DishKind, string> = { primo: 'Primo', risotto: 'Risotto', zuppa: 'Zuppa', secondo: 'Secondo', unico: 'Piatto unico' }
 const pct = (x: number) => `${x > 0 ? '−' : '+'}${Math.round(Math.abs(x) * 100)}%`
@@ -28,8 +29,8 @@ export function KitchenPage({ view }: { view: 'menu' | 'nonna' }) {
     <section className="page stack kitchen">
       <h1>Cucina</h1>
       <nav className="row seg" aria-label="Sezioni cucina">
-        <NavLink end to="/cucina" className="pill">🍝 Menu</NavLink>
-        <NavLink to="/cucina/nonna" className="pill">👵 Indice Nonna</NavLink>
+        <NavLink end to="/cucina" className="pill"><Ink name="bowl" size={18} /> Menu</NavLink>
+        <NavLink to="/cucina/nonna" className="pill"><Ink name="spoon" size={18} /> Indice Nonna</NavLink>
       </nav>
       {error && <p className="error">{error.message}</p>}
       {!data && !error && <p className="muted">Calcolo i prezzi…</p>}
@@ -94,7 +95,7 @@ function Menu({ k }: { k: Kitchen }) {
         </ul>
         <div className="row"><strong className="grow">Totale</strong><strong>{formatNOK(shop.reduce((t, s) => t + s.cost, 0))}</strong></div>
         <p className="muted small">≈ = stima: quell'ingrediente non ha ancora un prezzo tuo. Le confezioni intere costano di più, ma il resto avanza in dispensa.</p>
-        <button className="btn" onClick={addToList}>🛒 Metti nella lista della spesa</button>
+        <button className="btn" onClick={addToList}><Ink name="basket" size={20} /> Metti nella lista della spesa</button>
         {added != null && (
           <p className="small" role="status">
             {added} voci aggiunte. <Link to="/prezzi">Apri la lista divisa per negozio</Link>

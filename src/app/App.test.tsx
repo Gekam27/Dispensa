@@ -5,14 +5,14 @@ import App from './App'
 describe('App', () => {
   it('parte in modalità demo: Home con kr al giorno, scansione, budget e schede dei moduli', async () => {
     render(<App />)
-    expect(await screen.findByText('al giorno')).toBeInTheDocument()
-    expect(screen.getByText(/fino a fine mese/)).toBeInTheDocument()
-    expect(screen.getByText(/Scansiona uno scontrino/)).toBeInTheDocument()
-    expect(screen.getByText('🔮 Scontrino previsto')).toBeInTheDocument()
+    expect((await screen.findAllByText(/al giorno/)).length).toBeGreaterThan(0)
+    expect(screen.getByText(/ancora \d+ giorni|ultimo giorno/)).toBeInTheDocument()
+    expect(screen.getByText(/Scansiona scontrino/)).toBeInTheDocument()
+    expect(screen.getByText('Scontrino previsto')).toBeInTheDocument()
     const tabs = screen.getByRole('navigation', { name: 'Sezioni' })
     expect([...tabs.querySelectorAll('a')].map((a) => a.textContent)).toEqual(['Home', 'Prezzi', 'Soldi', 'Statistiche', 'Altro'])
     expect(await screen.findByText(/Spesa di/)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Cronologia scontrini/ })).toHaveAttribute('href', '#/scontrini')
+    expect(screen.getByRole('link', { name: /^Scontrini/ })).toHaveAttribute('href', '#/scontrini')
     // niente scorciatoia doppia per Soldi: c'è già la scheda in basso
     expect(screen.queryByRole('link', { name: /^Soldi.+questo mese/ })).toBeNull()
     expect(screen.getByText('Probabilmente ti serve')).toBeInTheDocument()

@@ -11,6 +11,7 @@ import { SearchPicker } from '../../ui/SearchPicker'
 import { invalidateDashboard } from '../dashboard/useDashboard'
 import { loadBudgetSetup } from './useSoldi'
 import './soldi.css'
+import { CatIcon } from '../../ui/ink'
 
 /** "YYYY-MM-DDTHH:MM" in ora locale, per <input type="datetime-local">. */
 const localInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
@@ -93,7 +94,7 @@ export function AddPayment() {
         <div className="s-cats" role="group" aria-label="Categoria">
           {choices.map((x) => (
             <button key={x.id} type="button" className="s-cat" aria-pressed={category === x.id} onClick={() => setPicked(x.id)}>
-              <span aria-hidden="true">{x.icon}</span><span>{x.label}</span>
+              <CatIcon icon={x.icon} label={x.label} size={20} /><span>{x.label}</span>
             </button>
           ))}
         </div>

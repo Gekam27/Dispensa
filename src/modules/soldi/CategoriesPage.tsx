@@ -7,6 +7,8 @@ import { useAsync } from '../../ui/hooks'
 import { invalidateDashboard } from '../dashboard/useDashboard'
 import { MigrationNote } from './SoldiPage'
 import './soldi.css'
+import { CatIcon } from '../../ui/ink'
+import { inkName } from '../../ui/inkMap'
 
 
 const toRow = (c: MoneyCategory, patch: Partial<NewMoneyCategory> = {}): NewMoneyCategory => ({
@@ -113,7 +115,7 @@ function CategoryRow({ c, disabled, onSave, onDelete, onUp, onDown }: {
   }
   return (
     <li className={`s-catrow${c.hidden ? ' off' : ''}`}>
-      <span className="s-ico" aria-hidden="true">{c.icon}</span>
+      <span className="s-ico" aria-hidden="true"><CatIcon icon={c.icon} label={c.label} /></span>
       <span className="grow">
         <b>{c.label}</b>
         <span className="muted small s-budget-hint">{c.hidden ? 'nascosta' : c.custom ? 'creata da te' : c.hint ?? ''}</span>
@@ -134,7 +136,7 @@ function IconPicker({ value, onChange }: { value: string; onChange: (v: string) 
   return (
     <div className="s-icons" role="group" aria-label="Icona">
       {ICON_CHOICES.map((i) => (
-        <button key={i} type="button" className="s-iconpick" aria-pressed={value === i} onClick={() => onChange(i)}>{i}</button>
+        <button key={i} type="button" className="s-iconpick" aria-label={`Icona ${inkName(i)}`} aria-pressed={value === i} onClick={() => onChange(i)}><CatIcon icon={i} label="?" /></button>
       ))}
     </div>
   )
