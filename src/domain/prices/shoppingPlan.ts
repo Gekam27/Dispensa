@@ -6,6 +6,7 @@
 
 import { round2 } from '../money.ts'
 import type { PriceTable } from './baseline.ts'
+import { formatMoney } from '../currency.ts'
 
 export interface ListEntry {
   itemId: string
@@ -204,4 +205,4 @@ function median(xs: number[]): number {
   return s.length % 2 ? s[m] : round2((s[m - 1] + s[m]) / 2)
 }
 
-const kr = (n: number) => `${round2(n).toFixed(2).replace('.', ',')} kr`
+const kr = (n: number) => formatMoney(round2(n), 'spesa')
