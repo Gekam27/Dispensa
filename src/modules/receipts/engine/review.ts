@@ -8,6 +8,7 @@ import { UNKNOWN_CHAIN } from './chains'
 import { round2 } from './numbers'
 import { summarize, type LineKind, type ParsedLine, type ParsedReceipt } from './parse'
 import type { Suggestion } from './mapping'
+import { formatMoney } from '../../../domain/currency'
 
 export interface ReviewState {
   receipt: ParsedReceipt
@@ -41,7 +42,7 @@ function evaluate(receipt: ParsedReceipt, items: Record<string, Suggestion>): Re
   if (unmapped) blockers.push(unmapped === 1 ? '1 articolo senza voce' : `${unmapped} articoli senza voce`)
   if (receipt.printedTotal == null) blockers.push('Scrivi il totale pagato')
   else if (!receipt.totalMatches && !receipt.mismatchAccepted) {
-    blockers.push(`Differenza col totale: ${round2(receipt.computedTotal - receipt.printedTotal).toFixed(2)} kr`)
+    blockers.push(`Differenza col totale: ${formatMoney(round2(receipt.computedTotal - receipt.printedTotal))}`)
   }
   return { receipt, items, toCheck, canSave: blockers.length === 0, blockers }
 }

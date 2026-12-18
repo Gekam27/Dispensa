@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { getData, type SpendCategory } from '../../data'
-import { formatNOK } from '../../domain/money'
+import { simbolo, valutaDi } from '../../domain/currency'
+import { formatSoldi } from '../../domain/money'
 import { parseAmount } from '../../domain/money/amount'
 import { SPEND_CATEGORIES } from '../../domain/money/categories'
 import { classifyMerchant } from '../../domain/money/classify'
@@ -34,13 +35,17 @@ export function AddPayment() {
     return { chains, rules }
   }, [])
 
-  const parsed = parseAmount(amount)
+  const read = parseAmount(amount)
+  // Senza simbolo vale la valuta scelta per Soldi; un simbolo diverso da quella non si accetta.
+  const valuta = valutaDi('soldi')
+  const value = read.currency === 'NOK' || read.currency === valuta ? read.amount : null
+  const parsed = { currency: read.currency, nok: value }
   const guess = useMemo(() => classifyMerchant(merchant, data?.rules ?? []), [merchant, data])
   const category = picked ?? guess.category
   const chainId = chain || guess.chainId || ''
 
   async function save() {
-    if (parsed.nok == null) { setErr('Scrivi l\'importo in corone, es. 312,50.'); return }
+    if (parsed.nok == null) { setErr(`Scrivi l'importo in ${simbolo('soldi')}, es. 312,50.`); return }
     if (!merchant.trim()) { setErr('Scrivi dove hai pagato.'); return }
     setBusy(true)
     try {
@@ -61,11 +66,11 @@ export function AddPayment() {
       <div className="row"><Link className="btn" to="/soldi" aria-label="Indietro">‹</Link><h1>Nuova spesa</h1></div>
       {params.get('a') && <p className="banner">Non era arrivata da sola: controlla e salva.</p>}
       <div className="card stack">
-        <label className="field">Importo (kr)
+        <label className="field">Importo ({simbolo('soldi')})
           <input inputMode="decimal" autoComplete="off" placeholder="es. 312,50" value={amount} onChange={(e) => setAmount(e.target.value)} />
         </label>
-        {amount && parsed.nok == null && <p className="small error">{parsed.currency !== 'NOK' ? 'Scrivi l\'importo in corone.' : 'Non riesco a leggere l\'importo.'}</p>}
-        {parsed.nok != null && parsed.nok < 0 && <p className="small muted">Importo negativo: è un rimborso di {formatNOK(-parsed.nok)}.</p>}
+        {amount && parsed.nok == null && <p className="small error">{read.amount != null ? `Scrivi l'importo in ${simbolo('soldi')}.` : 'Non riesco a leggere l\'importo.'}</p>}
+        {parsed.nok != null && parsed.nok < 0 && <p className="small muted">Importo negativo: è un rimborso di {formatSoldi(-parsed.nok)}.</p>}
         <label className="field">Dove
           <input autoComplete="off" placeholder="es. REMA 1000, AtB, Espresso House" maxLength={80} value={merchant} onChange={(e) => setMerchant(e.target.value)} />
         </label>

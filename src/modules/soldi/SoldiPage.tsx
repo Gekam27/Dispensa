@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { getData, type Payment, type SpendCategory } from '../../data'
-import { formatNOK } from '../../domain/money'
+import { formatSoldi } from '../../domain/money'
 import { SPEND_CATEGORIES, spendCategory } from '../../domain/money/categories'
 import { classifyPayment } from '../../domain/money/classify'
 import { needsAttention, type Movement } from '../../domain/money/totals'
@@ -99,7 +99,7 @@ function SoldiBody({ d, reload, current, now }: { d: SoldiData; reload: () => vo
                       <span className="s-name">Scontrino {d.chainName(r.chain_id)}</span>
                       <span className="s-meta"><span className="s-tag warn">quale pagamento?</span><span>{m.paymentIds.length} possibili</span></span>
                     </span>
-                    <span className="s-amt">{formatNOK(r.total)}</span>
+                    <span className="s-amt">{formatSoldi(r.total)}</span>
                   </button>
                 </li>
               )
@@ -128,7 +128,7 @@ function Hero({ d, current, now }: { d: SoldiData; current: boolean; now: Date }
     return (
       <div className="card h-hero s-hero" aria-live="polite">
         <div className="h-eyebrow">Speso {current ? 'questo mese' : `a ${monthName.format(d.month.start)}`}</div>
-        <div className="h-num">{formatNOK(spent)}</div>
+        <div className="h-num">{formatSoldi(spent)}</div>
         <div className="h-sub">tutte le spese: pagamenti e scontrini, senza contarli due volte</div>
         {current && <Link className="btn s-hero-link" to="/impostazioni">Imposta un budget del mese</Link>}
       </div>
@@ -139,12 +139,12 @@ function Hero({ d, current, now }: { d: SoldiData; current: boolean; now: Date }
   return (
     <div className={`card h-hero s-hero${over ? ' is-over' : ''}`} aria-live="polite">
       <div className="h-eyebrow">{over ? 'Oltre il budget di' : 'Restano'}</div>
-      <div className="h-num">{formatNOK(Math.abs(left))}</div>
+      <div className="h-num">{formatSoldi(Math.abs(left))}</div>
       <div className="h-sub">
-        di {formatNOK(budget)} {current ? `· ${daysLeft === 1 ? 'ultimo giorno' : `${daysLeft} giorni alla fine del mese`}` : `a ${monthName.format(d.month.start)}`}
+        di {formatSoldi(budget)} {current ? `· ${daysLeft === 1 ? 'ultimo giorno' : `${daysLeft} giorni alla fine del mese`}` : `a ${monthName.format(d.month.start)}`}
       </div>
       <div className="h-meter" aria-hidden="true"><span style={{ width: `${Math.min(100, Math.max(0, (spent / budget) * 100))}%` }} /></div>
-      <div className="h-sub h-foot">Speso {formatNOK(spent)}{d.totals.refunds < 0 ? ` · rimborsi ${formatNOK(-d.totals.refunds)}` : ''}</div>
+      <div className="h-sub h-foot">Speso {formatSoldi(spent)}{d.totals.refunds < 0 ? ` · rimborsi ${formatSoldi(-d.totals.refunds)}` : ''}</div>
     </div>
   )
 }
@@ -164,9 +164,9 @@ function Envelopes({ d }: { d: SoldiData }) {
             <li key={r.id}>
               <div className="d-hbars-head">
                 <span><span className="s-env-icon" aria-hidden="true">{r.icon}</span>{r.label}
-                  {r.id === 'spesa' && spesaBudget ? <small>di {formatNOK(spesaBudget)}</small> : null}
+                  {r.id === 'spesa' && spesaBudget ? <small>di {formatSoldi(spesaBudget)}</small> : null}
                 </span>
-                <span className={`num ${r.value < 0 ? 'd-good' : over ? 'd-bad' : ''}`}>{formatNOK(r.value)}</span>
+                <span className={`num ${r.value < 0 ? 'd-good' : over ? 'd-bad' : ''}`}>{formatSoldi(r.value)}</span>
               </div>
               <div className="d-hbars-track">
                 <div className="d-hbars-fill" style={{ width: `${Math.min(100, Math.max(0, (Math.abs(r.value) / ref) * 100))}%`, background: r.value < 0 ? 'var(--color-good)' : over ? 'var(--color-danger)' : 'var(--color-primary)' }} />
@@ -199,7 +199,7 @@ function Movements({ d, now, onOpen, onReceipt }: { d: SoldiData; now: Date; onO
         const sum = items.reduce((s, m) => s + (m.kind === 'payment' && (m.payment.status === 'ignored' || m.amount == null) ? 0 : m.amount ?? 0), 0)
         return (
           <div className="s-day" key={day}>
-            <div className="s-day-head"><span>{day === today ? 'Oggi' : day === yesterday ? 'Ieri' : dayName.format(new Date(day))}</span><span>{formatNOK(sum)}</span></div>
+            <div className="s-day-head"><span>{day === today ? 'Oggi' : day === yesterday ? 'Ieri' : dayName.format(new Date(day))}</span><span>{formatSoldi(sum)}</span></div>
             <ul className="s-list s-rows">
               {items.map((m) => (
                 <li key={m.kind + m.id}>
@@ -212,7 +212,7 @@ function Movements({ d, now, onOpen, onReceipt }: { d: SoldiData; now: Date; onO
                         <span className="s-name">{d.chainName(m.receipt.chain_id)}</span>
                         <span className="s-meta"><span>Spesa</span><span className="s-tag">scontrino</span><span>{timeFmt.format(new Date(m.at))}</span></span>
                       </span>
-                      <span className="s-amt">{formatNOK(m.amount)}</span>
+                      <span className="s-amt">{formatSoldi(m.amount)}</span>
                     </button>
                   )}
                 </li>
@@ -247,7 +247,7 @@ export function PaymentRow({ p, category, onOpen, reason }: { p: Payment; catego
         </span>
       </span>
       <span className={`s-amt ${amtClass}`}>
-        {p.amount_nok == null ? p.amount_raw ?? '—' : p.amount_nok < 0 ? `+${formatNOK(-p.amount_nok)}` : formatNOK(p.amount_nok)}
+        {p.amount_nok == null ? p.amount_raw ?? '—' : p.amount_nok < 0 ? `+${formatSoldi(-p.amount_nok)}` : formatSoldi(p.amount_nok)}
       </span>
     </button>
   )

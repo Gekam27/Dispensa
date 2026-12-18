@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getData } from '../../data'
+import { formatMoney0 } from '../../domain/currency'
 import { formatNOK } from '../../domain/money'
 import { buildPriceTable } from '../../domain/prices/baseline'
 import type { ListEntry } from '../../domain/prices/shoppingPlan'
@@ -84,7 +85,7 @@ export function Domenica() {
             <span className="muted">{view.fromList ? 'La tua lista' : 'Una settimana tipo (lista vuota)'}, comprata adesso</span>
             {same ? (
               <>
-                <span className="tax">0 kr</span>
+                <span className="tax">{formatMoney0(0)}</span>
                 <span className="small">Il più conveniente, {tax.bestNow.store.name}, è aperto fino alle {hhmm(tax.bestNow.opening.closesAt)}. Vai pure.</span>
               </>
             ) : (

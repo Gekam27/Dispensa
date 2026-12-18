@@ -1,4 +1,5 @@
 // Tipi delle tabelle Supabase. Specchio di supabase/migrations: se cambi una colonna lì, cambiala qui.
+import type { Valute } from '../domain/currency.ts'
 export type Unit = 'kg' | 'l' | 'pz'
 export type PriceSource = 'api' | 'receipt'
 export type LoyaltyProgram = 'trumf' | 'ae' | 'coop'
@@ -194,6 +195,8 @@ export interface HomeState {
   exam_until: string | null
   /** Sfida di fine mese in corso: obiettivo al giorno fissato all'inizio. */
   challenge: { start: string; end: string; daily_target: number } | null
+  /** Valuta mostrata in Spesa e in Soldi (solo etichetta, nessuna conversione). Assente = corone. */
+  valute?: Partial<Valute>
 }
 
 export const DEFAULT_HOME_STATE: HomeState = { payday_day: 15, forecasts: [], exam_until: null, challenge: null }

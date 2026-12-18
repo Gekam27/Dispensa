@@ -1,3 +1,4 @@
+import { simbolo } from '../../domain/currency'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { rhythmHints } from '../../domain/dashboard'
@@ -80,7 +81,7 @@ function ForecastBody({ d, reload }: { d: HomeData; reload: () => void }) {
             {d.chains.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </label>
-        <label className="field">Quanto pensi di spendere (NOK)
+        <label className="field">Quanto pensi di spendere ({simbolo('spesa')})
           <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={estimate ? String(estimate) : 'es. 250'} />
         </label>
         {estimate > 0 && (

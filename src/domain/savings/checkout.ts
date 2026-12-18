@@ -4,6 +4,7 @@
 import type { Product, Receipt, ReceiptLine } from '../../data/types'
 import { rawKey } from '../normalize.ts'
 import { round2 } from '../money.ts'
+import { formatMoney } from '../currency.ts'
 
 export interface ShelfPoint {
   product_id: string
@@ -119,4 +120,4 @@ export function checkReceipt(
 
 export const totalExcess = (issues: CheckIssue[]) => round2(issues.reduce((s, i) => s + i.excess, 0))
 
-const fmt = (n: number) => `${n.toFixed(2).replace('.', ',')} kr`
+const fmt = (n: number) => formatMoney(n, 'spesa')

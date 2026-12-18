@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { getData } from '../../data'
+import { simbolo } from '../../domain/currency'
 import { cheapestFirst } from '../../domain/dashboard'
 import { useAsync } from '../../ui/hooks'
 import { LineChart } from './charts/LineChart'
@@ -82,7 +83,7 @@ export function ItemDetail({ d }: { d: DashData }) {
         <button className="d-link" onClick={() => setTable((v) => !v)}>{table ? 'Nascondi tabella' : 'Mostra come tabella'}</button>
         {table && (
           <table className="d-table">
-            <thead><tr><th>Data</th><th>Catena</th><th className="num">kr/{item.unit}</th></tr></thead>
+            <thead><tr><th>Data</th><th>Catena</th><th className="num">{simbolo('spesa')}/{item.unit}</th></tr></thead>
             <tbody>
               {[...history].reverse().filter((h) => chainIds.includes(h.chain_id)).map((h) => (
                 <tr key={h.id}><td>{new Date(t(h.observed_at)).toLocaleDateString('it-IT')}</td><td>{d.chainName(h.chain_id)}{h.source === 'api' && <span className="muted"> (listino)</span>}</td><td className="num">{h.price_per_unit.toFixed(2)}</td></tr>
