@@ -9,6 +9,8 @@ export const BACKUP_TABLES = [
   'product_price_history', 'size_changes', 'stores',
   // Scheda Soldi (dopo receipts: payments.receipt_id punta lì). Le chiavi dei dispositivi MAI: restano nel database.
   'payments', 'merchant_rules',
+  // Budget (0010): categorie e spese fisse.
+  'money_categories', 'recurring_payments',
 ] as const
 export type BackupTable = (typeof BACKUP_TABLES)[number]
 export type BackupTables = Partial<Record<BackupTable, Record<string, unknown>[]>>

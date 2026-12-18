@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it } from 'vitest'
-import { soldiModule } from '.'
+import { soldiModule, statsModule } from '.'
 import { dashboardModule } from '../dashboard'
 import { getData } from '../../data'
 import { memorySource } from '../../data/memorySource'
@@ -10,7 +10,7 @@ import { linkReceipt } from './link'
 const at = (path: string) => render(
   <MemoryRouter initialEntries={[path]}>
     <Routes>
-      {[...soldiModule.routes, ...dashboardModule.routes].map((r) => <Route key={r.path} path={'/' + r.path} element={r.element} />)}
+      {[...soldiModule.routes, ...statsModule.routes, ...dashboardModule.routes].map((r) => <Route key={r.path} path={'/' + r.path} element={r.element} />)}
     </Routes>
   </MemoryRouter>,
 )
@@ -25,7 +25,7 @@ describe('Soldi (dati demo)', () => {
     expect(screen.getByText('Da sistemare')).toBeInTheDocument()
     expect(screen.getByText('Movimenti')).toBeInTheDocument()
     // un rimborso in verde con il +
-    expect(screen.getByText('+499,00 kr')).toBeInTheDocument()
+    expect(screen.getAllByText('+499,00 kr').length).toBeGreaterThan(0)
     // lo scontrino abbinato al pagamento: etichetta, e conta una volta sola
     expect(screen.getAllByText('✓ scontrino').length).toBeGreaterThan(0)
   })
@@ -53,19 +53,98 @@ describe('Soldi (dati demo)', () => {
     await expect.poll(async () => (await (await getData()).listPayments()).find((p) => p.merchant === 'Ryanair')?.amount_nok).toBe(289.9)
   })
 
-  it('Andamento: le vecchie Statistiche dentro Soldi, e /statistiche ci porta', async () => {
+  it('Statistiche: soldi (mesi, categorie, esercenti) e, nel secondo segmento, la spesa', async () => {
     at('/statistiche')
+    expect(await screen.findByRole('heading', { name: 'Uscite per mese' })).toBeInTheDocument()
+    expect(screen.getByText('Per categoria')).toBeInTheDocument()
+    expect(screen.getByText('Dove spendi di più')).toBeInTheDocument()
+    expect(screen.getByText('Entrate e uscite')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Soldi' })).toHaveClass('active')
+    cleanup()
+    at('/soldi/andamento')
     expect(await screen.findByText('Dove sono andati')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Andamento' })).toHaveClass('active')
+    expect(screen.getByRole('link', { name: 'Spesa' })).toHaveClass('active')
   })
 
   it('aggiunta a mano precompilata dal link "Non arrivato a Dispensa"', async () => {
     at('/soldi/nuovo?a=' + encodeURIComponent('312,50 kr') + '&m=' + encodeURIComponent('REMA 1000'))
     expect(await screen.findByDisplayValue('312,50 kr')).toBeInTheDocument()
     expect(screen.getByDisplayValue('REMA 1000')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Spesa/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(await within(screen.getByRole('group', { name: 'Categoria' })).findByRole('button', { name: 'Spesa' })).toHaveAttribute('aria-pressed', 'true')
     fireEvent.click(screen.getByText('Salva la spesa'))
     await expect.poll(async () => (await (await getData()).listPayments()).some((p) => p.source === 'manual' && p.amount_nok === 312.5 && p.chain_id === 'rema')).toBe(true)
+  })
+})
+
+describe('Budget, categorie, spese fisse, entrate', () => {
+  it('il budget: totale + buste; la Spesa si vede ma si imposta dalla Home; salvato, sparisce il "Crea il budget"', async () => {
+    at('/soldi/budget')
+    const total = await screen.findByLabelText('Budget totale (kr)')
+    fireEvent.change(total, { target: { value: '11000' } })
+    fireEvent.change(screen.getByLabelText('Budget Mangiare fuori (kr)'), { target: { value: '650' } })
+    expect(screen.getByText(/è il budget della spesa: si imposta dalla/)).toBeInTheDocument()
+    expect(screen.queryByLabelText('Budget Spesa (kr)')).toBeNull()
+    fireEvent.click(screen.getByText('Salva il budget'))
+    expect(await screen.findByText('Restano')).toBeInTheDocument()
+    expect(screen.queryByText('Crea il budget del mese')).toBeNull()
+    expect(screen.getByRole('link', { name: /Budget 11\.000,00 kr/ })).toBeInTheDocument()
+    const ds = await getData()
+    expect((await ds.getSettings()).total_budget).toBe(11000)
+    expect((await ds.listMoneyCategories()).find((c) => c.id === 'fuori')?.budget).toBe(650)
+  })
+
+  it('una busta per categoria, con la sua pagina', async () => {
+    at('/soldi')
+    const env = await screen.findByRole('region', { name: 'Buste del mese' })
+    fireEvent.click(within(env).getByText('Trasporti'))
+    expect(await screen.findByRole('heading', { name: /Trasporti/ })).toBeInTheDocument()
+    expect(screen.getByText('Ultimi 6 mesi')).toBeInTheDocument()
+    expect(screen.getByText('Dove')).toBeInTheDocument()
+  })
+
+  it('nuova categoria tua: compare tra le scelte delle spese', async () => {
+    at('/soldi/categorie')
+    fireEvent.click(await screen.findByText('+ Nuova categoria di spesa'))
+    fireEvent.change(screen.getByPlaceholderText(/Palestra, Gatto/), { target: { value: 'Gatto' } })
+    fireEvent.click(screen.getByText('🐾'))
+    fireEvent.click(screen.getByText('Crea'))
+    expect(await screen.findByText('Gatto')).toBeInTheDocument()
+    const ds = await getData()
+    expect((await ds.listMoneyCategories()).find((c) => c.id === 'u-gatto')).toMatchObject({ icon: '🐾', custom: true, kind: 'expense' })
+  })
+
+  it('spesa fissa: il giorno è passato, quindi compare subito tra i movimenti', async () => {
+    at('/soldi/fisse')
+    fireEvent.click(await screen.findByText('+ Spesa fissa'))
+    const sheet = await screen.findByRole('dialog')
+    fireEvent.change(within(sheet).getByLabelText('Nome'), { target: { value: 'Internet Altibox' } })
+    fireEvent.change(within(sheet).getByLabelText('Importo al mese (kr)'), { target: { value: '549' } })
+    fireEvent.change(within(sheet).getByLabelText('Giorno del mese'), { target: { value: '1' } })
+    fireEvent.click(within(sheet).getByText('Bollette'))
+    fireEvent.click(within(sheet).getByText('Salva'))
+    await expect.poll(async () => (await (await getData()).listPayments()).find((p) => p.merchant === 'Internet Altibox'))
+      .toMatchObject({ source: 'recurring', amount_nok: 549, category: 'bollette' })
+  })
+
+  it("un'entrata: non conta nelle uscite", async () => {
+    at('/soldi/nuovo')
+    fireEvent.click(await screen.findByRole('button', { name: 'Entrata' }))
+    fireEvent.change(screen.getByLabelText('Importo (kr)'), { target: { value: '800' } })
+    fireEvent.change(screen.getByLabelText('Da chi / cosa'), { target: { value: 'Ripetizioni' } })
+    fireEvent.click(within(screen.getByRole('group', { name: 'Categoria' })).getByRole('button', { name: 'Lavoro' }))
+    fireEvent.click(screen.getByText("Salva l'entrata"))
+    await expect.poll(async () => (await (await getData()).listPayments()).find((p) => p.merchant === 'Ripetizioni'))
+      .toMatchObject({ kind: 'income', category: 'lavoro', amount_nok: 800 })
+    expect(await screen.findByText('+800,00 kr', { selector: '.s-amt' })).toBeInTheDocument()
+  })
+
+  it('movimenti: cerca e filtra', async () => {
+    at('/soldi')
+    await screen.findByText('Movimenti')
+    fireEvent.change(screen.getByLabelText('Cerca nei movimenti'), { target: { value: 'peppes' } })
+    const list = screen.getByRole('region', { name: 'Movimenti' })
+    expect(within(list).getByText('Peppes Pizza Trondheim')).toBeInTheDocument()
+    expect(within(list).queryByText('Nova Kino')).toBeNull()
   })
 })
 

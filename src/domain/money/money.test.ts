@@ -10,7 +10,7 @@ import { monthRange, monthTotals, needsAttention } from './totals'
 const pay = (o: Partial<Payment>): Payment => ({
   id: crypto.randomUUID(), user_id: 'u', source: 'auto', amount_raw: null, amount_nok: 100, merchant: 'X', card: null,
   paid_at: '2026-12-10T12:00:00Z', category: null, chain_id: null, status: 'new', flag: null, note: null, receipt_id: null,
-  token_id: null, dedupe_key: null, created_at: '2026-12-10T12:00:00Z', ...o,
+  token_id: null, dedupe_key: null, created_at: '2026-12-10T12:00:00Z', kind: 'expense', ...o,
 })
 const rec = (o: Partial<Receipt>): Receipt => ({
   id: crypto.randomUUID(), user_id: 'u', chain_id: 'rema', purchased_at: '2026-12-10T11:58:00Z', total: 100, pant: 0,
@@ -47,8 +47,8 @@ describe('classifica', () => {
     ['AtB AS', 'trasporti', null],
     ['Vy', 'trasporti', null],
     ['FLYTOGET AS', 'trasporti', null],
-    ['SAS', 'trasporti', null],
-    ['Norwegian Air Shuttle', 'trasporti', null],
+    ['SAS', 'viaggi', null],
+    ['Norwegian Air Shuttle', 'viaggi', null],
     ['Espresso House Nordre', 'fuori', null],
     ['Spotify P1234', 'abbonamenti', null],
     ['Vitusapotek Solsiden', 'salute', null],
@@ -119,7 +119,7 @@ describe('totali del mese', () => {
     expect(t.total).toBe(312.5 + 44 - 200 + 30 + 80)
     expect(t.byCategory.spesa).toBe(392.5)
     expect(t.byCategory.trasporti).toBe(44)
-    expect(t.byCategory.casa).toBe(-200)
+    expect(t.byCategory.shopping).toBe(-200)
     expect(t.byCategory.altro).toBe(30)
     expect(t.refunds).toBe(-200)
     expect(t.uncategorized).toBe(1)

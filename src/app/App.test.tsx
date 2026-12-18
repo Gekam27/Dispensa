@@ -9,9 +9,14 @@ describe('App', () => {
     expect(screen.getByText(/fino a fine mese/)).toBeInTheDocument()
     expect(screen.getByText(/Scansiona uno scontrino/)).toBeInTheDocument()
     expect(screen.getByText('🔮 Scontrino previsto')).toBeInTheDocument()
-    for (const t of ['Scontrini', 'Prezzi', 'Soldi', 'Altro']) expect(screen.getByText(t)).toBeInTheDocument()
-    expect(await screen.findByText(/Budget di/)).toBeInTheDocument()
+    const tabs = screen.getByRole('navigation', { name: 'Sezioni' })
+    expect([...tabs.querySelectorAll('a')].map((a) => a.textContent)).toEqual(['Home', 'Prezzi', 'Soldi', 'Statistiche', 'Altro'])
+    expect(await screen.findByText(/Spesa di/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Cronologia scontrini/ })).toHaveAttribute('href', '#/scontrini')
+    // niente scorciatoia doppia per Soldi: c'è già la scheda in basso
+    expect(screen.queryByRole('link', { name: /^Soldi.+questo mese/ })).toBeNull()
     expect(screen.getByText('Probabilmente ti serve')).toBeInTheDocument()
-    expect(screen.queryByText('Statistiche')).not.toBeInTheDocument()
+    // i grafici della spesa non stanno in Home: sono in Statistiche › Spesa
+    expect(screen.queryByText('Dove sono andati')).not.toBeInTheDocument()
   })
 })

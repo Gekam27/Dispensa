@@ -11,7 +11,7 @@ const at = (path: string) => render(
       <Route path="/oggi" element={<DashView view="oggi" />} />
       <Route path="/storico" element={<DashView view="storico" />} />
       <Route path="/prezzi" element={<p>pagina prezzi</p>} />
-      <Route path="/soldi/andamento" element={<DashView view="spese" />} />
+      <Route path="/statistiche/spesa" element={<DashView view="spese" />} />
     </Routes>
   </MemoryRouter>,
 )
@@ -21,7 +21,7 @@ afterEach(cleanup)
 describe('dashboard (dati demo)', () => {
   it('oggi: budget, suggerimenti e grafico settimanale', async () => {
     at('/oggi')
-    expect(await screen.findByText(/Budget di/)).toBeInTheDocument()
+    expect(await screen.findByText(/Spesa di/)).toBeInTheDocument()
     expect(screen.getByText('Probabilmente ti serve')).toBeInTheDocument()
     expect(screen.getByText('Ultime 8 settimane')).toBeInTheDocument()
   })
@@ -36,8 +36,8 @@ describe('dashboard (dati demo)', () => {
     expect(list.every((e) => e.qty > 0)).toBe(true)
   })
 
-  it('spese divise per catena (il vecchio indirizzo /statistiche porta a Soldi › Andamento)', async () => {
-    at('/statistiche')
+  it('spese divise per catena (il vecchio indirizzo /statistiche/spese porta a Statistiche › Spesa)', async () => {
+    at('/statistiche/spese')
     expect(await screen.findByText('Dove sono andati')).toBeInTheDocument()
     expect(screen.getAllByText('Rema 1000').length).toBeGreaterThan(0)
   })

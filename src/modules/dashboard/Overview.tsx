@@ -42,12 +42,12 @@ export function Overview({ d, reload }: { d: DashData; reload: () => void }) {
     <>
       <section className="card">
         <div className="d-row">
-          <h2>Budget di {monthLong(month.start)}</h2>
+          <h2>Spesa di {monthLong(month.start)}</h2>
           <button className="d-link" onClick={() => setEditing((e) => !e)}>{editing ? 'Annulla' : budget ? 'Modifica' : 'Imposta'}</button>
         </div>
         {editing && (
           <form className="d-budget-edit" onSubmit={(e) => { e.preventDefault(); saveBudget(new FormData(e.currentTarget).get('b') as string) }}>
-            <label className="field">Budget mensile ({simbolo('spesa')})
+            <label className="field">Budget della spesa al mese ({simbolo('spesa')})
               <input name="b" inputMode="decimal" defaultValue={budget ?? ''} autoFocus />
             </label>
             <button className="btn btn-primary">Salva</button>
@@ -132,7 +132,7 @@ export function Overview({ d, reload }: { d: DashData; reload: () => void }) {
       <section className="card">
         <div className="d-row">
           <h2>Ultime 8 settimane</h2>
-          <Link className="d-link" to="/soldi/andamento">Dettagli</Link>
+          <Link className="d-link" to="/statistiche/spesa">Dettagli</Link>
         </div>
         <BarChart format={kr} selected={weeks[weeks.length - 1].start.toISOString()}
           bars={weeks.map((w) => ({ key: w.start.toISOString(), label: dayShort(w.start), value: w.total, tip: `Settimana dal ${dayShort(w.start)}` }))} />

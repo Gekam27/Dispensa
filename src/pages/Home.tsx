@@ -3,15 +3,12 @@ import { Link } from 'react-router-dom'
 import {
   CHALLENGE_WINDOW, challengeDays, challengeTarget, dailyAllowance, evaluateForecasts, fromYmd, ghostBasket, ymd,
 } from '../domain/home'
+import { getData } from '../data'
+import { simbolo } from '../domain/currency'
 import { isDemo } from '../lib/supabase'
 import { DashView } from '../modules/dashboard/Dashboard'
 import { kr } from '../modules/dashboard/format'
 import { saveHome, useHome, type HomeData } from '../modules/home/useHome'
-import { formatNOK } from '../domain/money'
-import { classifyPayment } from '../domain/money/classify'
-import { needsAttention } from '../domain/money/totals'
-import { loadSoldi } from '../modules/soldi/useSoldi'
-import { useAsync } from '../ui/hooks'
 import '../modules/home/home.css'
 
 /** Home: quanto puoi spendere oggi, sfida, previsione, scansione; poi fantasma, budget, cosa ti serve, riepilogo. */
@@ -34,7 +31,7 @@ function HomeBody({ d, reload }: { d: HomeData; reload: () => void }) {
 
   return (
     <>
-      <OneNumber d={d} />
+      <OneNumber d={d} onSaved={reload} />
       {a && <Challenge d={d} reload={reload} perDay={a.perDay} daysLeft={a.daysLeft} next={a.next} now={now} />}
       <ForecastCard d={d} now={now} />
       <Link className="btn btn-primary btn-block h-scan" to="/scontrini/nuovo">
@@ -44,10 +41,10 @@ function HomeBody({ d, reload }: { d: HomeData; reload: () => void }) {
         </svg>
         Scansiona uno scontrino
       </Link>
+      <Link className="h-history" to="/scontrini">Cronologia scontrini ›</Link>
       <GhostCard d={d} now={now} />
           <DashView view="oggi" />
           <div className="h-links">
-            <SoldiCard />
             <Link className="card row nav-card" to="/cucina">
               <span className="nav-ico" aria-hidden="true">🍝</span>
               <span className="grow"><b>Menu della settimana</b><span className="muted small nav-sub">dai prezzi scesi</span></span>
@@ -64,14 +61,14 @@ function HomeBody({ d, reload }: { d: HomeData; reload: () => void }) {
 }
 
 /** Un solo numero: kr al giorno fino a fine mese. */
-function OneNumber({ d }: { d: HomeData }) {
+function OneNumber({ d, onSaved }: { d: HomeData; onSaved: () => void }) {
   const [now] = useState(() => new Date())
   const budget = d.settings.monthly_budget
   if (!budget) {
     return (
       <div className="card h-hero h-empty">
-        <p>Scegli quanto vuoi spendere al mese e qui vedrai <b>quanto puoi spendere al giorno</b> fino a fine mese.</p>
-        <Link className="btn h-sub" to="/impostazioni">Imposta il budget</Link>
+        <p>Scegli quanto vuoi spendere <b>per la spesa</b> al mese e qui vedrai <b>quanto puoi spendere al giorno</b> fino a fine mese.</p>
+        <SpesaBudgetForm onSaved={onSaved} />
       </div>
     )
   }
@@ -81,7 +78,7 @@ function OneNumber({ d }: { d: HomeData }) {
   const unit = amount.lastIndexOf(' ')
   return (
     <div className={`card h-hero${over ? ' is-over' : ''}`} aria-live="polite">
-      <div className="h-eyebrow">Puoi spendere</div>
+      <div className="h-eyebrow">Per la spesa puoi spendere</div>
       <div className={`h-num ${over ? 'neg' : ''}`}>
         {amount.slice(0, unit)}<span className="h-unit">{amount.slice(unit)}</span> <small>al giorno</small>
       </div>
@@ -98,7 +95,7 @@ function OneNumber({ d }: { d: HomeData }) {
         <div className="h-today">Oggi niente spese finora</div>
       )}
       <div className="h-meter" aria-hidden="true"><span style={{ width: `${Math.min(100, Math.max(0, (a.spent / budget) * 100))}%` }} /></div>
-      <div className="h-sub h-foot">Speso {kr(a.spent)} di {kr(budget)} questo mese</div>
+      <div className="h-sub h-foot">Spesa: {kr(a.spent)} di {kr(budget)} questo mese</div>
     </div>
   )
 }
@@ -183,19 +180,23 @@ function GhostCard({ d, now }: { d: HomeData; now: Date }) {
   )
 }
 
-/** Scheda Soldi in breve: quanto resta di tutte le spese del mese e cosa c'è da sistemare. */
-function SoldiCard() {
-  const { data } = useAsync(() => loadSoldi(0).catch(() => null), [])
-  if (!data) return null
-  const fix = data.payments.filter((p) => Date.parse(p.paid_at) >= data.month.start.getTime() && needsAttention(p, classifyPayment(p, data.rules).category)).length
-    + data.matches.ambiguous.length
-  const budget = data.settings.total_budget
-  const line = budget ? `${budget - data.totals.total >= 0 ? 'restano' : 'oltre di'} ${formatNOK(Math.abs(budget - data.totals.total))} questo mese` : `spesi ${formatNOK(data.totals.total)} questo mese`
+/** Budget della spesa (supermercato): è della parte Spesa, distinto dal budget di Soldi. */
+function SpesaBudgetForm({ onSaved }: { onSaved: () => void }) {
+  const [v, setV] = useState('')
+  const [busy, setBusy] = useState(false)
+  const n = Number(v.replace(/\s/g, '').replace(',', '.'))
+  async function save(e: React.FormEvent) {
+    e.preventDefault()
+    if (!(n > 0)) return
+    setBusy(true)
+    await (await getData()).saveSettings({ monthly_budget: Math.round(n * 100) / 100 })
+    onSaved()
+  }
   return (
-    <Link className="card row nav-card" to="/soldi">
-      <span className="nav-ico" aria-hidden="true">💳</span>
-      <span className="grow"><b>Soldi</b><span className="muted small nav-sub">{line}{fix ? ` · ${fix} da sistemare` : ''}</span></span>
-      <span aria-hidden="true">›</span>
-    </Link>
+    <form className="h-budget-form" onSubmit={save}>
+      <label className="sr-only" htmlFor="h-budget">Budget della spesa al mese ({simbolo('spesa')})</label>
+      <input id="h-budget" inputMode="decimal" placeholder={`es. 4000 ${simbolo('spesa')} al mese`} value={v} onChange={(e) => setV(e.target.value)} />
+      <button className="btn" disabled={busy || !(n > 0)}>Salva</button>
+    </form>
   )
 }

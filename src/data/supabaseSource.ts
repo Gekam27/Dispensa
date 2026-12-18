@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { BACKUP_TABLES, type BackupTables } from '../domain/backup'
 import { pricesFromReceipt } from '../domain/receiptPrices'
 import type { DataSource, DateRange } from './source'
-import { DEFAULT_HOME_STATE, type HomeState, type MerchantRule, type Payment, type PaymentKey, type Receipt, type ReceiptLine, type UserSettings } from './types'
+import { DEFAULT_HOME_STATE, type HomeState, type MerchantRule, type MoneyCategoryRow, type Payment, type RecurringPayment, type PaymentKey, type Receipt, type ReceiptLine, type UserSettings } from './types'
 
 /** Errore Supabase → eccezione; dati → valore. */
 function ok<T>(res: { data: T | null; error: { message: string } | null }): T {
@@ -151,7 +151,28 @@ export function supabaseSource(sb: SupabaseClient, cfg: { url: string; key: stri
       (ok(await inRange(sb.from('payments').select('*'), 'paid_at', range).order('paid_at', { ascending: false })) as Payment[])
         .map((p) => nums(p, PAYMENT_NUMS)),
     addPayment: async (p) =>
-      nums(ok(await sb.from('payments').insert({ status: 'ok', ...p, source: 'manual' }).select().single()) as Payment, PAYMENT_NUMS),
+      nums(ok(await sb.from('payments').insert({ status: 'ok', ...p, source: p.source === 'recurring' ? 'recurring' : 'manual' }).select().single()) as Payment, PAYMENT_NUMS),
+    async addRecurringOccurrences(rows) {
+      if (!rows.length) return 0
+      // Stessa dedupe_key = già creato (anche se poi l'hai segnato "salta"): ON CONFLICT DO NOTHING.
+      const res = ok(await sb.from('payments').upsert(rows.map((r) => ({ ...r, source: 'recurring' })), { onConflict: 'dedupe_key', ignoreDuplicates: true }).select('id'))
+      return (res as unknown[] | null)?.length ?? 0
+    },
+    listMoneyCategories: async () =>
+      (ok(await sb.from('money_categories').select('*')) as MoneyCategoryRow[]).map((c) => nums(c, ['budget'])),
+    async saveMoneyCategories(rows) {
+      if (rows.length) ok(await sb.from('money_categories').upsert(rows.map((r) => ({ ...r, updated_at: new Date().toISOString() })), { onConflict: 'user_id,id' }))
+    },
+    async deleteMoneyCategory(id) {
+      ok(await sb.from('money_categories').delete().eq('id', id))
+    },
+    listRecurring: async () =>
+      (ok(await sb.from('recurring_payments').select('*').order('day_of_month')) as RecurringPayment[]).map((r) => nums(r, ['amount_nok'])),
+    saveRecurring: async (r) =>
+      nums(ok(await sb.from('recurring_payments').upsert(r).select().single()) as RecurringPayment, ['amount_nok']),
+    async deleteRecurring(id) {
+      ok(await sb.from('recurring_payments').delete().eq('id', id))
+    },
     updatePayment: async (id, patch) =>
       nums(ok(await sb.from('payments').update(patch).eq('id', id).select().single()) as Payment, PAYMENT_NUMS),
     async deletePayment(id) {
@@ -195,7 +216,7 @@ export function supabaseSource(sb: SupabaseClient, cfg: { url: string; key: stri
         const rows = (tables[t] ?? []).map(({ user_id: _u, ...rest }) => rest)
         for (let i = 0; i < rows.length; i += 500) {
           // Regole: una per esercente, anche se l'id nel backup è diverso.
-          ok(await sb.from(t).upsert(rows.slice(i, i + 500), t === 'merchant_rules' ? { onConflict: 'user_id,merchant_key' } : undefined))
+          ok(await sb.from(t).upsert(rows.slice(i, i + 500), t === 'merchant_rules' ? { onConflict: 'user_id,merchant_key' } : t === 'money_categories' ? { onConflict: 'user_id,id' } : undefined))
         }
         n += rows.length
       }

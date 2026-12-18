@@ -1,7 +1,7 @@
 import type { BackupTables } from '../domain/backup'
 import type {
   Category, Chain, CurrentPrice, Flatmate, HomeState, IngestBody, LineShare, MerchantRule, Product, Item, ItemMapping, LineSpend, LoyaltySetting,
-  NewRow, Payment, PaymentKey, Price, Receipt, ReceiptLine, UserSettings,
+  MoneyCategoryRow, NewRow, Payment, PaymentKey, Price, Receipt, ReceiptLine, RecurringPayment, UserSettings,
 } from './types'
 
 export interface DateRange {
@@ -15,9 +15,14 @@ export type NewLine = Omit<NewRow<ReceiptLine>, 'receipt_id' | 'position' | 'dis
 
 /** Pagamento aggiunto a mano (source 'manual'). */
 export type NewPayment = Pick<Payment, 'amount_nok' | 'merchant' | 'paid_at'> &
-  Partial<Pick<Payment, 'amount_raw' | 'category' | 'chain_id' | 'note' | 'card' | 'status'>>
+  Partial<Pick<Payment, 'amount_raw' | 'category' | 'chain_id' | 'note' | 'card' | 'status' | 'kind' | 'dedupe_key'>> &
+  { source?: 'manual' | 'recurring' }
 /** Cosa si può cambiare di un pagamento dall'app. */
-export type PaymentPatch = Partial<Pick<Payment, 'amount_nok' | 'merchant' | 'category' | 'chain_id' | 'status' | 'flag' | 'note' | 'receipt_id' | 'paid_at'>>
+export type PaymentPatch = Partial<Pick<Payment, 'amount_nok' | 'merchant' | 'category' | 'chain_id' | 'status' | 'flag' | 'note' | 'receipt_id' | 'paid_at' | 'kind'>>
+/** Riga completa: con upsert di più righe insieme, un campo mancante diventerebbe null. */
+export type NewMoneyCategory = Omit<MoneyCategoryRow, 'user_id' | 'updated_at'>
+export type NewRecurring = Pick<RecurringPayment, 'label' | 'amount_nok' | 'kind' | 'category' | 'day_of_month'> &
+  Partial<Pick<RecurringPayment, 'id' | 'starts_on' | 'active'>>
 export type NewMerchantRule = Pick<MerchantRule, 'merchant_key' | 'category' | 'chain_id'>
 
 /**
@@ -78,6 +83,17 @@ export interface DataSource {
   listMerchantRules(): Promise<MerchantRule[]>
   /** Aggiunge o aggiorna la regola per quella chiave. */
   saveMerchantRule(r: NewMerchantRule): Promise<MerchantRule>
+  /** Movimenti delle spese fisse: aggiunge quelli che mancano (stessa dedupe_key = già creato, si salta). */
+  addRecurringOccurrences(rows: (NewPayment & { dedupe_key: string })[]): Promise<number>
+  /** Le tue categorie Soldi (solo modifiche e categorie nuove: quelle di base sono nel codice). */
+  listMoneyCategories(): Promise<MoneyCategoryRow[]>
+  /** Salva più categorie insieme (aggiunge o aggiorna per id). */
+  saveMoneyCategories(rows: NewMoneyCategory[]): Promise<void>
+  deleteMoneyCategory(id: string): Promise<void>
+  /** Spese ed entrate fisse. */
+  listRecurring(): Promise<RecurringPayment[]>
+  saveRecurring(r: NewRecurring): Promise<RecurringPayment>
+  deleteRecurring(id: string): Promise<void>
   /** Nuova chiave per un dispositivo: restituita in chiaro UNA sola volta (nel database solo l'impronta). */
   createPaymentKey(label: string): Promise<string>
   listPaymentKeys(): Promise<PaymentKey[]>

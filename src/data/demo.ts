@@ -1,3 +1,5 @@
+import { resolveCategories } from '../domain/money/categories'
+import { dueOccurrences } from '../domain/money/recurring'
 import { addDemoHistory } from './demoHistory'
 import { emptyState, memorySource, type MemoryState } from './memorySource'
 import type { DataSource } from './source'
@@ -13,6 +15,7 @@ export async function demoSource(): Promise<DataSource> {
   await addDemoProducts(ds, state)
   await addDemoKitchen(ds)
   await addDemoPayments(ds, state)
+  await addDemoBudget(ds, state)
   return ds
 }
 
@@ -27,10 +30,8 @@ async function addDemoPayments(ds: DataSource, state: MemoryState) {
     const d = new Date(now.getFullYear(), now.getMonth(), Math.min(day, now.getDate()), h, m)
     return (d > now ? new Date(now.getTime() - 3_600_000) : d).toISOString()
   }
-  const base = { user_id: 'demo-user', card: 'Visa', chain_id: null, note: null, receipt_id: null, token_id: null, dedupe_key: null } as const
+  const base = { user_id: 'demo-user', card: 'Visa', chain_id: null, note: null, receipt_id: null, token_id: null, dedupe_key: null, kind: 'expense' } as const
   const rows: [string, string, number | null, string, Partial<Payment>?][] = [
-    ['SiT Bolig', '4 950,00 kr', 4950, at(1, 9), { category: 'casa', status: 'ok' }],
-    ['Telia Norge', '299,00 kr', 299, at(2, 6), { status: 'ok' }],
     ['AtB Mobillett', '1 018,00 kr', 1018, at(2, 8, 12), { status: 'ok' }],
     ['Spotify P2A4F', '69,00 kr', 69, at(3, 4)],
     ['Espresso House Nordre', '58,00 kr', 58, at(4, 10, 40)],
@@ -65,6 +66,46 @@ async function addDemoPayments(ds: DataSource, state: MemoryState) {
   const chiave = await ds.createPaymentKey('iPhone di prova')
   await ds.ingestPayment({ chiave, importo: '42,00 kr', esercente: 'AtB AS', carta: 'Visa', quando: new Date(now.getTime() - 2 * 3_600_000).toISOString() })
   await ds.ingestPayment({ chiave, importo: '35,00 kr', esercente: 'Kaffebrenneriet', carta: 'Visa', quando: new Date(now.getTime() - 40 * 60_000).toISOString() })
+}
+
+/**
+ * Budget: buste per categoria, spese ed entrate fisse (affitto, telefono, lavoretto) e cinque mesi
+ * di movimenti passati, per vedere le Statistiche dei soldi piene.
+ */
+async function addDemoBudget(ds: DataSource, state: MemoryState) {
+  const now = new Date()
+  const rows = resolveCategories([]).map((c) => ({ id: c.id, label: c.label, icon: c.icon, kind: c.kind, position: c.position, hidden: false, custom: false, budget: null as number | null }))
+  const budgets: Record<string, number> = { casa: 5000, bollette: 450, trasporti: 900, fuori: 700, abbonamenti: 250, svago: 500, salute: 400, shopping: 500 }
+  await ds.saveMoneyCategories([
+    ...rows.filter((r) => budgets[r.id]).map((r) => ({ ...r, budget: budgets[r.id] })),
+    { id: 'u-palestra', label: 'Palestra', icon: '🏋️', kind: 'expense', position: 85, hidden: false, custom: true, budget: 300 },
+  ])
+  const start = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`
+  const prevStart = (() => { const d = new Date(now.getFullYear(), now.getMonth() - 5, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01` })()
+  await ds.saveRecurring({ label: 'SiT Bolig (affitto)', amount_nok: 4950, kind: 'expense', category: 'casa', day_of_month: 1, starts_on: prevStart })
+  await ds.saveRecurring({ label: 'Telia mobil', amount_nok: 299, kind: 'expense', category: 'bollette', day_of_month: 2, starts_on: prevStart })
+  await ds.saveRecurring({ label: 'Spotify Student', amount_nok: 69, kind: 'expense', category: 'abbonamenti', day_of_month: 20, starts_on: start })
+  await ds.saveRecurring({ label: 'Lavoretto in biblioteca', amount_nok: 3200, kind: 'income', category: 'lavoro', day_of_month: 12, starts_on: prevStart })
+  await ds.addRecurringOccurrences(dueOccurrences(await ds.listRecurring(), now))
+  // Movimenti dei mesi passati: numeri fissi (niente casualità), un po' diversi ogni mese.
+  const past: [string, string, number][] = [
+    ['AtB Mobillett', 'trasporti', 1018], ['Espresso House', 'fuori', 58], ['Peppes Pizza', 'fuori', 389], ['Nova Kino', 'svago', 145],
+    ['Vitusapotek', 'salute', 129], ['H&M Trondheim', 'shopping', 399], ['Akademika', 'studio', 549], ['Wolt', 'fuori', 239],
+    ['SiT Trening', 'u-palestra', 290], ['Vy', 'trasporti', 249], ['Steam', 'svago', 199], ['Cubus', 'shopping', 299],
+  ]
+  for (let m = 1; m <= 5; m++) {
+    past.forEach(([merchant, category, amt], i) => {
+      if ((i + m) % 4 === 0) return
+      const d = new Date(now.getFullYear(), now.getMonth() - m, 2 + ((i * 7 + m * 3) % 26), 12 + (i % 8))
+      const nok = Math.round(amt * (0.8 + ((i * 13 + m * 7) % 9) / 20) * 100) / 100
+      state.payments.push({
+        user_id: 'demo-user', card: 'Visa', chain_id: null, note: null, receipt_id: null, token_id: null, dedupe_key: null, kind: 'expense',
+        id: crypto.randomUUID(), source: 'auto', merchant, amount_raw: `${nok} kr`, amount_nok: nok, paid_at: d.toISOString(), category,
+        status: 'ok', flag: null, created_at: d.toISOString(),
+      })
+    })
+  }
+  await ds.addPayment({ amount_nok: 1500, merchant: 'Mamma (Vipps)', paid_at: new Date(now.getFullYear(), now.getMonth(), 1, 10).toISOString(), category: 'famiglia', kind: 'income' })
 }
 
 /** Qualche prodotto con prezzo "API", per vedere le alternative più economiche. */
