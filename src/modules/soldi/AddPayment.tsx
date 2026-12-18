@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { getData, type MoneyKind, type SpendCategory } from '../../data'
-import { formatNOK } from '../../domain/money'
+import { simbolo, valutaDi } from '../../domain/currency'
+import { formatSoldi } from '../../domain/money'
 import { parseAmount } from '../../domain/money/amount'
 import { visibleOf } from '../../domain/money/categories'
 import { classifyMerchant } from '../../domain/money/classify'
@@ -36,7 +37,10 @@ export function AddPayment() {
     return { chains, rules, ...(await loadBudgetSetup(ds, settings)) }
   }, [])
 
-  const parsed = parseAmount(amount)
+  const read = parseAmount(amount)
+  // Senza simbolo vale la valuta scelta per Soldi; un simbolo diverso da quella non si accetta.
+  const valuta = valutaDi('soldi')
+  const parsed = { currency: read.currency, nok: read.currency === 'NOK' || read.currency === valuta ? read.amount : null }
   const guess = useMemo(() => classifyMerchant(merchant, data?.rules ?? []), [merchant, data])
   const choices = data ? visibleOf(data.categories, kind) : []
   const category = picked ?? (kind === 'expense' ? guess.category : null)
@@ -44,7 +48,7 @@ export function AddPayment() {
   const chainId = chain || guess.chainId || ''
 
   async function save() {
-    if (parsed.nok == null) { setErr('Scrivi l\'importo in corone, es. 312,50.'); return }
+    if (parsed.nok == null) { setErr(`Scrivi l'importo in ${simbolo('soldi')}, es. 312,50.`); return }
     if (!merchant.trim()) { setErr(income ? 'Scrivi da chi arriva, es. Stipendio.' : 'Scrivi dove hai pagato.'); return }
     if (income && parsed.nok <= 0) { setErr("Un'entrata è un importo positivo."); return }
     if (income && data?.needsBudgetMigration) { setErr('Per le entrate esegui prima 0010_budget.sql nel SQL Editor di Supabase.'); return }
@@ -72,11 +76,11 @@ export function AddPayment() {
       </div>
       {params.get('a') && <p className="banner">Non era arrivata da sola: controlla e salva.</p>}
       <div className="card stack">
-        <label className="field">Importo (kr)
+        <label className="field">Importo ({simbolo('soldi')})
           <input inputMode="decimal" autoComplete="off" placeholder="es. 312,50" value={amount} onChange={(e) => setAmount(e.target.value)} />
         </label>
-        {amount && parsed.nok == null && <p className="small error">{parsed.currency !== 'NOK' ? 'Scrivi l\'importo in corone.' : 'Non riesco a leggere l\'importo.'}</p>}
-        {!income && parsed.nok != null && parsed.nok < 0 && <p className="small muted">Importo negativo: è un rimborso di {formatNOK(-parsed.nok)}.</p>}
+        {amount && parsed.nok == null && <p className="small error">{read.amount != null ? `Scrivi l'importo in ${simbolo('soldi')}.` : 'Non riesco a leggere l\'importo.'}</p>}
+        {!income && parsed.nok != null && parsed.nok < 0 && <p className="small muted">Importo negativo: è un rimborso di {formatSoldi(-parsed.nok)}.</p>}
         <label className="field">{income ? 'Da chi / cosa' : 'Dove'}
           <input autoComplete="off" placeholder={income ? 'es. Stipendio, Mamma, Vipps da Ola' : 'es. REMA 1000, AtB, Espresso House'} maxLength={80} value={merchant} onChange={(e) => setMerchant(e.target.value)} />
         </label>

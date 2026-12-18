@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { getData, type MoneyKind, type RecurringPayment } from '../../data'
-import { formatNOK } from '../../domain/money'
+import { simbolo, valutaDi } from '../../domain/currency'
+import { formatSoldi } from '../../domain/money'
 import { parseAmount } from '../../domain/money/amount'
 import { categoryOf, visibleOf, type MoneyCategory } from '../../domain/money/categories'
 import { monthlyFixed, monthStartYmd } from '../../domain/money/recurring'
@@ -47,7 +48,7 @@ export function RecurringPage() {
                               <span className="s-name">{r.label}</span>
                               <span className="s-meta">{dayLabel(r.day_of_month)} · {c?.label ?? 'Altro'}{r.active ? '' : ' · in pausa'}</span>
                             </span>
-                            <span className={`s-amt ${kind === 'income' ? 'refund' : ''}`}>{kind === 'income' ? '+' : ''}{formatNOK(r.amount_nok)}</span>
+                            <span className={`s-amt ${kind === 'income' ? 'refund' : ''}`}>{kind === 'income' ? '+' : ''}{formatSoldi(r.amount_nok)}</span>
                           </button>
                         </li>
                       )
@@ -81,9 +82,9 @@ function Summary({ list }: { list: RecurringPayment[] }) {
   if (!f.expense && !f.income) return null
   return (
     <div className="card s-budget-sum">
-      <div><small>Spese fisse</small><b>{formatNOK(f.expense)}</b></div>
-      <div><small>Entrate fisse</small><b>+{formatNOK(f.income)}</b></div>
-      <div><small>Al mese</small><b>{f.income - f.expense >= 0 ? '+' : '−'}{formatNOK(Math.abs(f.income - f.expense))}</b></div>
+      <div><small>Spese fisse</small><b>{formatSoldi(f.expense)}</b></div>
+      <div><small>Entrate fisse</small><b>+{formatSoldi(f.income)}</b></div>
+      <div><small>Al mese</small><b>{f.income - f.expense >= 0 ? '+' : '−'}{formatSoldi(Math.abs(f.income - f.expense))}</b></div>
     </div>
   )
 }
@@ -102,12 +103,13 @@ function RecurringForm({ initial, kind, cats, onClose, onSaved }: {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const [confirm, setConfirm] = useState(false)
-  const parsed = parseAmount(amount)
+  const read = parseAmount(amount)
+  const parsed = { nok: read.currency === 'NOK' || read.currency === valutaDi('soldi') ? read.amount : null }
   const dayN = Number(day)
 
   async function save() {
     if (!label.trim()) return setErr('Scrivi un nome, es. Affitto.')
-    if (parsed.nok == null || parsed.nok <= 0) return setErr("Scrivi l'importo in corone, es. 4950.")
+    if (parsed.nok == null || parsed.nok <= 0) return setErr(`Scrivi l'importo in ${simbolo('soldi')}, es. 4950.`)
     if (!(dayN >= 1 && dayN <= 31)) return setErr('Il giorno va da 1 a 31.')
     setBusy(true)
     try {
@@ -140,7 +142,7 @@ function RecurringForm({ initial, kind, cats, onClose, onSaved }: {
       <label className="field">Nome
         <input value={label} maxLength={80} placeholder={kind === 'expense' ? 'es. Affitto SiT, Telia, Spotify' : 'es. Stipendio, Borsa di studio'} onChange={(e) => setLabel(e.target.value)} />
       </label>
-      <label className="field">Importo al mese (kr)
+      <label className="field">Importo al mese ({simbolo('soldi')})
         <input inputMode="decimal" value={amount} placeholder="es. 4950" onChange={(e) => setAmount(e.target.value)} />
       </label>
       <label className="field">Giorno del mese

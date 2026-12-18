@@ -1,11 +1,10 @@
 import type { Unit } from '../../data/types'
+import { formatMoney, formatMoney0 } from '../../domain/currency'
 
-const nok = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 0 })
-const nok2 = new Intl.NumberFormat('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-
-export const kr = (v: number) => `${nok.format(Math.round(v))} kr`
-export const kr2 = (v: number) => `${nok2.format(v)} kr`
-export const perUnit = (v: number, u: Unit) => `${nok2.format(v)} kr/${u === 'pz' ? 'pz' : u}`
+// Importi della Spesa nella valuta scelta in Impostazioni (i nomi kr/kr2 restano storici).
+export const kr = (v: number) => formatMoney0(v, 'spesa')
+export const kr2 = (v: number) => formatMoney(v, 'spesa')
+export const perUnit = (v: number, u: Unit) => `${formatMoney(v, 'spesa')}/${u === 'pz' ? 'pz' : u}`
 
 const dShort = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'short' })
 const dLong = new Intl.DateTimeFormat('it-IT', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })

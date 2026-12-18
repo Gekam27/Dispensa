@@ -1,3 +1,4 @@
+import { simbolo } from '../../domain/currency'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { getData } from '../../data'
@@ -46,7 +47,7 @@ export function Overview({ d, reload }: { d: DashData; reload: () => void }) {
         </div>
         {editing && (
           <form className="d-budget-edit" onSubmit={(e) => { e.preventDefault(); saveBudget(new FormData(e.currentTarget).get('b') as string) }}>
-            <label className="field">Budget della spesa al mese (NOK)
+            <label className="field">Budget della spesa al mese ({simbolo('spesa')})
               <input name="b" inputMode="decimal" defaultValue={budget ?? ''} autoFocus />
             </label>
             <button className="btn btn-primary">Salva</button>

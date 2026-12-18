@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
-import { formatNOK } from '../../domain/money'
+import { formatSoldi } from '../../domain/money'
 import { budgetPlan } from '../../domain/money/budget'
 import { categoryOf } from '../../domain/money/categories'
 import { byWeekday, compareCategories, cumulative, spentByDay, topMerchants, WEEKDAYS } from '../../domain/money/stats'
@@ -101,7 +101,7 @@ function StatsBody({ h, range, setRange }: { h: SoldiHistory; range: 6 | 12; set
       <div className="s-kpis">
         <div className="card s-kpi">
           <small>Speso a {monthShort.format(cur.month.start)}</small>
-          <b>{formatNOK(cur.total)}</b>
+          <b>{formatSoldi(cur.total)}</b>
           {delta != null && (
             <span className={delta > 0.02 ? 'd-bad' : delta < -0.02 ? 'd-good' : 'muted'}>
               {delta > 0 ? '▲' : '▼'} {Math.abs(Math.round(delta * 100))}% sul mese scorso a oggi
@@ -110,20 +110,20 @@ function StatsBody({ h, range, setRange }: { h: SoldiHistory; range: 6 | 12; set
         </div>
         <div className="card s-kpi">
           <small>Al giorno</small>
-          <b>{formatNOK(perDay)}</b>
+          <b>{formatSoldi(perDay)}</b>
           <span className="muted">media di questo mese</span>
         </div>
         {avgMonth != null && (
           <div className="card s-kpi">
             <small>Mese medio</small>
-            <b>{formatNOK(avgMonth)}</b>
+            <b>{formatSoldi(avgMonth)}</b>
             <span className="muted">ultimi {Math.min(range, closed.length)} mesi chiusi</span>
           </div>
         )}
         {hasIncome && (
           <div className="card s-kpi">
             <small>Messi da parte</small>
-            <b className={cur.income - cur.total >= 0 ? 'd-good' : 'd-bad'}>{cur.income - cur.total >= 0 ? '+' : '−'}{formatNOK(Math.abs(cur.income - cur.total))}</b>
+            <b className={cur.income - cur.total >= 0 ? 'd-good' : 'd-bad'}>{cur.income - cur.total >= 0 ? '+' : '−'}{formatSoldi(Math.abs(cur.income - cur.total))}</b>
             <span className="muted">entrate meno uscite, questo mese</span>
           </div>
         )}
@@ -143,7 +143,7 @@ function StatsBody({ h, range, setRange }: { h: SoldiHistory; range: 6 | 12; set
           refLine={plan.total ? { value: plan.total, label: `budget ${compact(plan.total)}` } : undefined} />
         <table className="sr-only">
           <caption>Uscite per mese</caption>
-          <tbody>{months.map((m) => <tr key={m.month.start.toISOString()}><th>{monthLong.format(m.month.start)}</th><td>{formatNOK(m.total)}</td></tr>)}</tbody>
+          <tbody>{months.map((m) => <tr key={m.month.start.toISOString()}><th>{monthLong.format(m.month.start)}</th><td>{formatSoldi(m.total)}</td></tr>)}</tbody>
         </table>
       </section>
 
@@ -169,7 +169,7 @@ function StatsBody({ h, range, setRange }: { h: SoldiHistory; range: 6 | 12; set
             <button aria-pressed={catPeriod === 'range'} onClick={() => setCatPeriod('range')}>Media {range} mesi</button>
           </div>
         </div>
-        {catRows.length ? <HBars rows={catRows} format={(v) => formatNOK(v)} /> : <p className="muted small">Nessuna spesa in questo periodo.</p>}
+        {catRows.length ? <HBars rows={catRows} format={(v) => formatSoldi(v)} /> : <p className="muted small">Nessuna spesa in questo periodo.</p>}
       </section>
 
       {compare.length > 0 && closed.length > 0 && (
@@ -183,9 +183,9 @@ function StatsBody({ h, range, setRange }: { h: SoldiHistory; range: 6 | 12; set
                 const cat = categoryOf(c.id, h.categories)
                 return (
                   <tr key={c.id}>
-                    <td><Link to={`/soldi/categoria/${c.id}`}>{cat?.icon} {cat?.label}</Link><div className="muted small">di solito {formatNOK(c.avg)}</div></td>
-                    <td className="num">{formatNOK(c.now)}</td>
-                    <td className={`num ${c.diff > 0 ? 'd-bad' : 'd-good'}`}>{c.diff > 0 ? '+' : '−'}{formatNOK(Math.abs(c.diff))}</td>
+                    <td><Link to={`/soldi/categoria/${c.id}`}>{cat?.icon} {cat?.label}</Link><div className="muted small">di solito {formatSoldi(c.avg)}</div></td>
+                    <td className="num">{formatSoldi(c.now)}</td>
+                    <td className={`num ${c.diff > 0 ? 'd-bad' : 'd-good'}`}>{c.diff > 0 ? '+' : '−'}{formatSoldi(Math.abs(c.diff))}</td>
                   </tr>
                 )
               })}
@@ -198,7 +198,7 @@ function StatsBody({ h, range, setRange }: { h: SoldiHistory; range: 6 | 12; set
         <section className="card" aria-labelledby="st-merch">
           <h2 id="st-merch">Dove spendi di più</h2>
           <p className="muted small">Ultimi {range} mesi.</p>
-          <HBars rows={merchants.map((m) => ({ id: m.key, name: `${m.name} · ${m.count}×`, value: m.total }))} format={(v) => formatNOK(v)} />
+          <HBars rows={merchants.map((m) => ({ id: m.key, name: `${m.name} · ${m.count}×`, value: m.total }))} format={(v) => formatSoldi(v)} />
         </section>
       )}
 
@@ -219,9 +219,9 @@ function StatsBody({ h, range, setRange }: { h: SoldiHistory; range: 6 | 12; set
               {[...months].reverse().filter((m) => m.income || m.total).map((m) => (
                 <tr key={m.month.start.toISOString()}>
                   <td>{monthShort.format(m.month.start)} {String(m.month.start.getFullYear()).slice(2)}</td>
-                  <td className="num d-good">+{formatNOK(m.income)}</td>
-                  <td className="num">{formatNOK(m.total)}</td>
-                  <td className={`num ${m.income - m.total >= 0 ? 'd-good' : 'd-bad'}`}>{m.income - m.total >= 0 ? '+' : '−'}{formatNOK(Math.abs(m.income - m.total))}</td>
+                  <td className="num d-good">+{formatSoldi(m.income)}</td>
+                  <td className="num">{formatSoldi(m.total)}</td>
+                  <td className={`num ${m.income - m.total >= 0 ? 'd-good' : 'd-bad'}`}>{m.income - m.total >= 0 ? '+' : '−'}{formatSoldi(Math.abs(m.income - m.total))}</td>
                 </tr>
               ))}
             </tbody>

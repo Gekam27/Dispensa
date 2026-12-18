@@ -1,8 +1,14 @@
 import type { Chain, LoyaltySetting, ReceiptLine, UserSettings } from '../data/types'
 
-const nok = new Intl.NumberFormat('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-/** "1.378,93 kr": come sugli scontrini norvegesi e come nel resto dell'app. */
-export const formatNOK = (n: number) => `${nok.format(n)} kr`
+import { formatMoney } from './currency.ts'
+
+/**
+ * "1.378,93 kr": importo della Spesa (scontrini, prezzi, cucina, Home) nella valuta scelta
+ * in Impostazioni (corone di default). Il nome resta storico: non converte niente.
+ */
+export const formatNOK = (n: number) => formatMoney(n, 'spesa')
+/** Come formatNOK ma nella valuta della scheda Soldi. */
+export const formatSoldi = (n: number) => formatMoney(n, 'soldi')
 
 /** Testo bianco o scuro sopra il colore di una catena, quello che si legge meglio (WCAG). */
 export function inkOn(hex: string | null | undefined): string {

@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { formatNOK } from '../../domain/money'
+import { formatSoldi } from '../../domain/money'
 import { categoryOf } from '../../domain/money/categories'
 import { upcomingInMonth } from '../../domain/money/recurring'
 import { topMerchants } from '../../domain/money/stats'
@@ -52,17 +52,17 @@ function CategoryBody({ h, id }: { h: SoldiHistory; id: string }) {
           <span className="muted small">{monthLong.format(cur.month.start)}</span>
           {!income && <Link className="d-link" to="/soldi/budget">{c.budget ? 'Cambia busta' : 'Metti una busta'}</Link>}
         </div>
-        <div className="s-big">{income ? '+' : ''}{formatNOK(spent)}{st && <small> di {formatNOK(st.budget)}</small>}</div>
+        <div className="s-big">{income ? '+' : ''}{formatSoldi(spent)}{st && <small> di {formatSoldi(st.budget)}</small>}</div>
         {st && (
           <>
             <Meter st={st} showToday light={false} />
             <p className={`small s-env-note ${st.state}`}>
-              {st.left >= 0 ? `Restano ${formatNOK(st.left)} · ${formatNOK(st.perDay)} al giorno` : `Oltre di ${formatNOK(-st.left)}`}
-              {st.state !== 'over' && ` · a fine mese ~${formatNOK(st.projected)}`}
+              {st.left >= 0 ? `Restano ${formatSoldi(st.left)} · ${formatSoldi(st.perDay)} al giorno` : `Oltre di ${formatSoldi(-st.left)}`}
+              {st.state !== 'over' && ` · a fine mese ~${formatSoldi(st.projected)}`}
             </p>
           </>
         )}
-        {avg != null && <p className="muted small">Di solito {formatNOK(avg)} al mese (media dei mesi passati con movimenti).</p>}
+        {avg != null && <p className="muted small">Di solito {formatSoldi(avg)} al mese (media dei mesi passati con movimenti).</p>}
       </div>
 
       <section className="card" aria-labelledby="cat-trend">
@@ -76,7 +76,7 @@ function CategoryBody({ h, id }: { h: SoldiHistory; id: string }) {
       {merchants.length > 0 && !income && (
         <section className="card" aria-labelledby="cat-where">
           <h2 id="cat-where">Dove</h2>
-          <HBars rows={merchants.map((m) => ({ id: m.key, name: `${m.name} · ${m.count}×`, value: m.total }))} format={(v) => formatNOK(v)} />
+          <HBars rows={merchants.map((m) => ({ id: m.key, name: `${m.name} · ${m.count}×`, value: m.total }))} format={(v) => formatSoldi(v)} />
         </section>
       )}
 
@@ -105,7 +105,7 @@ function CategoryBody({ h, id }: { h: SoldiHistory; id: string }) {
                   <span className="s-name">{m.kind === 'receipt' ? `Scontrino ${h.chainName(m.receipt.chain_id)}` : m.payment.merchant}</span>
                   <span className="s-meta">{dayFmt.format(new Date(m.at))}{m.kind === 'payment' && m.payment.status === 'ignored' ? ' · ignorato' : ''}</span>
                 </span>
-                <span className={`s-amt ${income ? 'refund' : ''}`}>{m.amount == null ? '—' : `${income ? '+' : ''}${formatNOK(m.amount)}`}</span>
+                <span className={`s-amt ${income ? 'refund' : ''}`}>{m.amount == null ? '—' : `${income ? '+' : ''}${formatSoldi(m.amount)}`}</span>
               </li>
             ))}
           </ul>

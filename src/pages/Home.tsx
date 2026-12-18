@@ -4,6 +4,7 @@ import {
   CHALLENGE_WINDOW, challengeDays, challengeTarget, dailyAllowance, evaluateForecasts, fromYmd, ghostBasket, ymd,
 } from '../domain/home'
 import { getData } from '../data'
+import { simbolo } from '../domain/currency'
 import { isDemo } from '../lib/supabase'
 import { DashView } from '../modules/dashboard/Dashboard'
 import { kr } from '../modules/dashboard/format'
@@ -193,8 +194,8 @@ function SpesaBudgetForm({ onSaved }: { onSaved: () => void }) {
   }
   return (
     <form className="h-budget-form" onSubmit={save}>
-      <label className="sr-only" htmlFor="h-budget">Budget della spesa al mese (kr)</label>
-      <input id="h-budget" inputMode="decimal" placeholder="es. 4000 kr al mese" value={v} onChange={(e) => setV(e.target.value)} />
+      <label className="sr-only" htmlFor="h-budget">Budget della spesa al mese ({simbolo('spesa')})</label>
+      <input id="h-budget" inputMode="decimal" placeholder={`es. 4000 ${simbolo('spesa')} al mese`} value={v} onChange={(e) => setV(e.target.value)} />
       <button className="btn" disabled={busy || !(n > 0)}>Salva</button>
     </form>
   )

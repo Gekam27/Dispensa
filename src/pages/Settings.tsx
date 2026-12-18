@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getData, type LoyaltySetting, type UserSettings } from '../data'
+import { setValute, simbolo, VALUTE, type LatoValuta, type Valuta } from '../domain/currency'
 import { supabase, isDemo } from '../lib/supabase'
 import { useAsync } from '../ui/hooks'
+import { useValute } from '../ui/useValute'
 import { BackupCard } from './BackupCard'
 
 const PROGRAMS: { id: LoyaltySetting['program']; label: string; chains: string }[] = [
@@ -20,11 +22,17 @@ export function Settings() {
     return { settings, loyalty }
   }, [])
   const [saved, setSaved] = useState(false)
+  const valute = useValute()
 
   async function save(patch: Partial<UserSettings>) {
     await (await getData()).saveSettings(patch)
     setSaved(true)
     reload()
+  }
+  async function saveValuta(lato: LatoValuta, v: Valuta) {
+    const next = { ...valute, [lato]: v }
+    setValute(next)
+    try { await (await getData()).saveHomeState({ valute: next }) } catch { /* resta su questo dispositivo */ }
   }
   async function saveLoyalty(program: LoyaltySetting['program'], v: string) {
     await (await getData()).saveLoyalty(program, num(v) ?? 0)
@@ -41,11 +49,25 @@ export function Settings() {
       <div className="card stack">
         <h2>Budget della spesa</h2>
         <p className="muted small">Solo il supermercato, mese di calendario: decide il numero «al giorno» della Home. Il budget di tutte le spese (affitto, uscite, trasporti…) è in <Link to="/soldi/budget">Soldi › Budget</Link>.</p>
-        <label className="field">Spesa al mese (kr)
+        <label className="field">Spesa al mese ({simbolo('spesa')})
           <input inputMode="decimal" defaultValue={s.monthly_budget ?? ''} onBlur={(e) => save({ monthly_budget: num(e.target.value) })} />
         </label>
-        <label className="field">Alla settimana (kr, facoltativo)
+        <label className="field">Alla settimana ({simbolo('spesa')}, facoltativo)
           <input inputMode="decimal" defaultValue={s.weekly_budget ?? ''} onBlur={(e) => save({ weekly_budget: num(e.target.value) })} />
+        </label>
+      </div>
+      <div className="card stack" id="valuta">
+        <h2>Valuta</h2>
+        <p className="muted small">Cambia solo il simbolo accanto agli importi: i numeri già salvati non vengono convertiti. I prezzi di listino dei negozi norvegesi restano in corone.</p>
+        <label className="field">Spesa e scontrini
+          <select value={valute.spesa} onChange={(e) => saveValuta('spesa', e.target.value as Valuta)}>
+            {VALUTE.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}
+          </select>
+        </label>
+        <label className="field">Soldi
+          <select value={valute.soldi} onChange={(e) => saveValuta('soldi', e.target.value as Valuta)}>
+            {VALUTE.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}
+          </select>
         </label>
       </div>
       <div className="card stack">
@@ -59,7 +81,7 @@ export function Settings() {
       </div>
       <div className="card stack">
         <h2>Spesa</h2>
-        <label className="field">Secondo negozio: vale la pena se risparmio almeno (NOK)
+        <label className="field">Secondo negozio: vale la pena se risparmio almeno ({simbolo('spesa')})
           <input inputMode="decimal" defaultValue={s.second_store_min_saving} onBlur={(e) => save({ second_store_min_saving: num(e.target.value) ?? 0 })} />
         </label>
         <label className="check">

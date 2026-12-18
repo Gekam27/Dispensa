@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { getData, type Payment } from '../../data'
-import { formatNOK } from '../../domain/money'
+import { formatNOK, formatSoldi } from '../../domain/money'
 import { budgetPlan } from '../../domain/money/budget'
 import { categoryOf, type MoneyCategory } from '../../domain/money/categories'
 import { classifyPayment } from '../../domain/money/classify'
@@ -148,16 +148,16 @@ function Hero({ d, current, now }: { d: SoldiData; current: boolean; now: Date }
   const income = d.totals.income
   const flows = income > 0 && (
     <div className="s-flows">
-      <span><small>Entrate</small><b>+{formatNOK(income)}</b></span>
-      <span><small>Uscite</small><b>{formatNOK(spent)}</b></span>
-      <span><small>Saldo</small><b>{income - spent >= 0 ? '+' : '−'}{formatNOK(Math.abs(income - spent))}</b></span>
+      <span><small>Entrate</small><b>+{formatSoldi(income)}</b></span>
+      <span><small>Uscite</small><b>{formatSoldi(spent)}</b></span>
+      <span><small>Saldo</small><b>{income - spent >= 0 ? '+' : '−'}{formatSoldi(Math.abs(income - spent))}</b></span>
     </div>
   )
   if (!plan.total) {
     return (
       <div className="card h-hero s-hero" aria-live="polite">
         <div className="h-eyebrow">Speso {current ? 'questo mese' : `a ${monthName.format(d.month.start)}`}</div>
-        <div className="h-num">{formatNOK(spent)}</div>
+        <div className="h-num">{formatSoldi(spent)}</div>
         <div className="h-sub">tutte le spese: pagamenti, spese fisse e scontrini, senza contarli due volte</div>
         {flows}
         {current && <Link className="btn s-hero-link" to="/soldi/budget">Crea il budget del mese</Link>}
@@ -171,18 +171,18 @@ function Hero({ d, current, now }: { d: SoldiData; current: boolean; now: Date }
     <div className={`card h-hero s-hero${over ? ' is-over' : ''}`} aria-live="polite">
       <div className="s-hero-top">
         <div className="h-eyebrow">{over ? 'Oltre il budget di' : 'Restano'}</div>
-        <Link className="s-hero-edit" to="/soldi/budget">Budget {formatNOK(plan.total)} ›</Link>
+        <Link className="s-hero-edit" to="/soldi/budget">Budget {formatSoldi(plan.total)} ›</Link>
       </div>
-      <div className="h-num">{formatNOK(Math.abs(st.left))}</div>
+      <div className="h-num">{formatSoldi(Math.abs(st.left))}</div>
       <div className="h-sub">
         {current
-          ? over ? 'fino a fine mese prova a spendere solo il necessario' : `${formatNOK(st.perDay)} al giorno · ${st.daysLeft === 1 ? 'ultimo giorno' : `${st.daysLeft} giorni alla fine del mese`}`
-          : `di ${formatNOK(plan.total)} a ${monthName.format(d.month.start)}`}
+          ? over ? 'fino a fine mese prova a spendere solo il necessario' : `${formatSoldi(st.perDay)} al giorno · ${st.daysLeft === 1 ? 'ultimo giorno' : `${st.daysLeft} giorni alla fine del mese`}`
+          : `di ${formatSoldi(plan.total)} a ${monthName.format(d.month.start)}`}
       </div>
       <Meter st={st} showToday={current} />
       <div className="h-sub h-foot">
-        Speso {formatNOK(spent)}{d.totals.refunds < 0 ? ` · rimborsi ${formatNOK(-d.totals.refunds)}` : ''}
-        {current && <> · {STATE_TEXT[st.state]}{st.state !== 'over' ? `: a fine mese ~${formatNOK(st.projected)}` : ''}</>}
+        Speso {formatSoldi(spent)}{d.totals.refunds < 0 ? ` · rimborsi ${formatSoldi(-d.totals.refunds)}` : ''}
+        {current && <> · {STATE_TEXT[st.state]}{st.state !== 'over' ? `: a fine mese ~${formatSoldi(st.projected)}` : ''}</>}
       </div>
       {flows}
     </div>
@@ -193,7 +193,7 @@ function Hero({ d, current, now }: { d: SoldiData; current: boolean; now: Date }
 export function Meter({ st, showToday, light = true }: { st: BudgetStatus; showToday: boolean; light?: boolean }) {
   return (
     <div className={light ? 'h-meter s-meter' : `s-bar ${st.state}`} role="meter" aria-valuemin={0} aria-valuemax={st.budget} aria-valuenow={Math.round(st.spent)}
-      aria-label={`Speso ${formatNOK(st.spent)} di ${formatNOK(st.budget)}`}>
+      aria-label={`Speso ${formatSoldi(st.spent)} di ${formatSoldi(st.budget)}`}>
       <span style={{ width: `${Math.min(100, Math.max(0, st.used * 100))}%` }} />
       {showToday && st.elapsed > 0 && st.elapsed < 1 && <i style={{ left: `${st.elapsed * 100}%` }} title="Dove dovresti essere oggi" />}
     </div>
@@ -233,10 +233,10 @@ function Envelopes({ d, now, current }: { d: SoldiData; now: Date; current: bool
         </>
       )}
       {plan.explicit && plan.unassigned > 0 && withBudget.length > 0 && (
-        <p className="muted small s-env-foot">{formatNOK(plan.unassigned)} del budget non sono in nessuna busta: coprono le spese «senza busta».</p>
+        <p className="muted small s-env-foot">{formatSoldi(plan.unassigned)} del budget non sono in nessuna busta: coprono le spese «senza busta».</p>
       )}
       {plan.explicit && plan.unassigned < 0 && (
-        <p className="small s-env-foot d-bad">Le buste superano il budget totale di {formatNOK(-plan.unassigned)}.</p>
+        <p className="small s-env-foot d-bad">Le buste superano il budget totale di {formatSoldi(-plan.unassigned)}.</p>
       )}
     </section>
   )
@@ -252,13 +252,13 @@ function EnvelopeRow({ c, spent, d, now, current }: { c: MoneyCategory; spent: n
         <span className="s-env-body">
           <span className="s-env-head">
             <span className="s-name">{c.label}</span>
-            <span className={`s-amt ${spent < 0 ? 'refund' : st?.state === 'over' ? 'd-bad' : ''}`}>{formatNOK(spent)}</span>
+            <span className={`s-amt ${spent < 0 ? 'refund' : st?.state === 'over' ? 'd-bad' : ''}`}>{formatSoldi(spent)}</span>
           </span>
           {st ? (
             <>
               <Meter st={st} showToday={current} light={false} />
               <span className={`s-env-note ${st.state}`}>
-                {st.left >= 0 ? `restano ${formatNOK(st.left)} di ${formatNOK(st.budget)}` : `oltre di ${formatNOK(-st.left)} su ${formatNOK(st.budget)}`}
+                {st.left >= 0 ? `restano ${formatSoldi(st.left)} di ${formatSoldi(st.budget)}` : `oltre di ${formatSoldi(-st.left)} su ${formatSoldi(st.budget)}`}
                 {current && st.state === 'warn' ? ' · di questo passo sfori' : ''}
               </span>
             </>
@@ -297,12 +297,12 @@ function Upcoming({ d, now }: { d: SoldiData; now: Date }) {
             <li key={r.id}>
               <span className="s-ico" aria-hidden="true">{c?.icon ?? '🔁'}</span>
               <span className="s-what"><span className="s-name">{r.label}</span><span className="s-meta">{dayMonth.format(at)}</span></span>
-              <span className={`s-amt ${r.kind === 'income' ? 'refund' : ''}`}>{r.kind === 'income' ? '+' : ''}{formatNOK(r.amount_nok)}</span>
+              <span className={`s-amt ${r.kind === 'income' ? 'refund' : ''}`}>{r.kind === 'income' ? '+' : ''}{formatSoldi(r.amount_nok)}</span>
             </li>
           )
         })}
       </ul>
-      {out > 0 && <p className="muted small s-env-foot">{formatNOK(out)} di spese fisse ancora da pagare: tienili da parte.</p>}
+      {out > 0 && <p className="muted small s-env-foot">{formatSoldi(out)} di spese fisse ancora da pagare: tienili da parte.</p>}
     </section>
   )
 }
@@ -364,7 +364,7 @@ function Movements({ d, now, onOpen, onReceipt }: { d: SoldiData; now: Date; onO
         }, 0)
         return (
           <div className="s-day" key={day}>
-            <div className="s-day-head"><span>{day === today ? 'Oggi' : day === yesterday ? 'Ieri' : dayName.format(new Date(day))}</span><span>{sum < 0 ? `+${formatNOK(-sum)}` : formatNOK(sum)}</span></div>
+            <div className="s-day-head"><span>{day === today ? 'Oggi' : day === yesterday ? 'Ieri' : dayName.format(new Date(day))}</span><span>{sum < 0 ? `+${formatSoldi(-sum)}` : formatSoldi(sum)}</span></div>
             <ul className="s-list s-rows">
               {items.map((m) => (
                 <li key={m.kind + m.id}>
@@ -415,7 +415,7 @@ export function PaymentRow({ p, category, cats, onOpen, reason }: { p: Payment; 
         </span>
       </span>
       <span className={`s-amt ${amtClass}`}>
-        {p.amount_nok == null ? p.amount_raw ?? '—' : income ? `+${formatNOK(p.amount_nok)}` : p.amount_nok < 0 ? `+${formatNOK(-p.amount_nok)}` : formatNOK(p.amount_nok)}
+        {p.amount_nok == null ? p.amount_raw ?? '—' : income ? `+${formatSoldi(p.amount_nok)}` : p.amount_nok < 0 ? `+${formatSoldi(-p.amount_nok)}` : formatSoldi(p.amount_nok)}
       </span>
     </button>
   )

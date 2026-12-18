@@ -1,3 +1,4 @@
+import { simbolo } from '../../domain/currency'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getData } from '../../data'
@@ -47,7 +48,7 @@ export function PricePrefsPage() {
         <p className="muted small">
           Un secondo negozio conviene solo se il risparmio paga anche il tragitto. Lascia 0 per non contare il tempo.
         </p>
-        <label className="field">Un'ora del tuo tempo vale (NOK)
+        <label className="field">Un'ora del tuo tempo vale ({simbolo('spesa')})
           <input inputMode="decimal" defaultValue={prefs.hourlyValue || ''} placeholder="es. 150" onBlur={(e) => update({ hourlyValue: num(e.target.value) })} />
         </label>
         {exampleCost > 0 && <p className="muted small">20 minuti in più ti costano {formatNOK(exampleCost)}.</p>}

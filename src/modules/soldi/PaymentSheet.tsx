@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { getData, type Payment, type PaymentPatch, type SpendCategory } from '../../data'
-import { formatNOK } from '../../domain/money'
+import { formatNOK, formatSoldi } from '../../domain/money'
 import { parseAmount } from '../../domain/money/amount'
 import { categoryOf, visibleOf } from '../../domain/money/categories'
 import { classifyPayment, ruleFromCorrection } from '../../domain/money/classify'
@@ -81,7 +81,7 @@ export function PaymentSheet({ payment: p, d, onClose, onSaved }: { payment: Pay
           <button className="d-link" onClick={onClose} ref={first}>Chiudi</button>
         </div>
         <div className={`s-sheet-amt ${p.amount_nok != null && (p.amount_nok < 0 || income) ? 'd-good' : ''}`}>
-          {p.amount_nok == null ? <span className="muted">{p.amount_raw ?? '—'}</span> : income ? `+${formatNOK(p.amount_nok)}` : p.amount_nok < 0 ? `Rimborso ${formatNOK(-p.amount_nok)}` : formatNOK(p.amount_nok)}
+          {p.amount_nok == null ? <span className="muted">{p.amount_raw ?? '—'}</span> : income ? `+${formatSoldi(p.amount_nok)}` : p.amount_nok < 0 ? `Rimborso ${formatSoldi(-p.amount_nok)}` : formatSoldi(p.amount_nok)}
         </div>
 
         {why === 'amount' && (

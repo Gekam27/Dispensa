@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { getData } from '../../data'
-import { formatNOK } from '../../domain/money'
+import { simbolo } from '../../domain/currency'
+import { formatSoldi } from '../../domain/money'
 import { budgetPlan, suggestBudget } from '../../domain/money/budget'
 import type { MoneyCategory } from '../../domain/money/categories'
 import { monthlyFixed } from '../../domain/money/recurring'
@@ -80,11 +81,11 @@ function BudgetForm({ h, needsMigration }: { h: SoldiHistory; needsMigration: bo
       <div className="card stack">
         <h2>Quanto vuoi spendere al mese?</h2>
         <p className="muted small">Tutte le spese del mese di calendario: affitto, bollette, spesa, uscite, trasporti… Lascialo vuoto e il budget sarà la somma delle buste.</p>
-        <label className="field">Budget totale (kr)
+        <label className="field">Budget totale ({simbolo('soldi')})
           <input inputMode="decimal" placeholder={plan.assigned ? `somma delle buste: ${show(plan.assigned)}` : 'es. 12000'} value={total} onChange={(e) => setTotal(e.target.value)} />
         </label>
-        {usualTotal != null && <p className="muted small">Negli ultimi mesi hai speso in media {formatNOK(usualTotal)} al mese.</p>}
-        {fixed.expense > 0 && <p className="muted small">Le spese fisse da sole fanno {formatNOK(fixed.expense)} al mese.</p>}
+        {usualTotal != null && <p className="muted small">Negli ultimi mesi hai speso in media {formatSoldi(usualTotal)} al mese.</p>}
+        {fixed.expense > 0 && <p className="muted small">Le spese fisse da sole fanno {formatSoldi(fixed.expense)} al mese.</p>}
       </div>
 
       <div className="card stack">
@@ -98,17 +99,17 @@ function BudgetForm({ h, needsMigration }: { h: SoldiHistory; needsMigration: bo
                 <span className="grow">
                   <b>{c.label}</b>
                   <span className="muted small s-budget-hint">
-                    {c.budget ? `${formatNOK(c.budget)} · ` : ''}è il budget della spesa: si imposta dalla <Link to="/">Home</Link>
+                    {c.budget ? `${formatSoldi(c.budget)} · ` : ''}è il budget della spesa: si imposta dalla <Link to="/">Home</Link>
                   </span>
                 </span>
               ) : (
                 <label className="grow s-budget-field">
                   <span><b>{c.label}</b>{avg[c.id] != null && !values[c.id] && (
                     <button type="button" className="d-link s-suggest" onClick={() => setValues((v) => ({ ...v, [c.id]: show(avg[c.id]) }))}>
-                      di solito ~{formatNOK(avg[c.id]!)}: usa
+                      di solito ~{formatSoldi(avg[c.id]!)}: usa
                     </button>
                   )}</span>
-                  <input inputMode="decimal" placeholder="—" aria-label={`Budget ${c.label} (kr)`} value={values[c.id] ?? ''} disabled={needsMigration}
+                  <input inputMode="decimal" placeholder="—" aria-label={`Budget ${c.label} (${simbolo('soldi')})`} value={values[c.id] ?? ''} disabled={needsMigration}
                     onChange={(e) => setValues((v) => ({ ...v, [c.id]: e.target.value }))} />
                 </label>
               )}
@@ -118,9 +119,9 @@ function BudgetForm({ h, needsMigration }: { h: SoldiHistory; needsMigration: bo
       </div>
 
       <div className="card s-budget-sum" aria-live="polite">
-        <div><small>Nelle buste</small><b>{formatNOK(plan.assigned)}</b></div>
-        <div><small>Budget totale</small><b>{plan.total ? formatNOK(plan.total) : '—'}</b></div>
-        <div className={plan.unassigned < 0 ? 'd-bad' : ''}><small>{plan.unassigned < 0 ? 'Oltre il totale' : 'Fuori dalle buste'}</small><b>{formatNOK(Math.abs(plan.unassigned))}</b></div>
+        <div><small>Nelle buste</small><b>{formatSoldi(plan.assigned)}</b></div>
+        <div><small>Budget totale</small><b>{plan.total ? formatSoldi(plan.total) : '—'}</b></div>
+        <div className={plan.unassigned < 0 ? 'd-bad' : ''}><small>{plan.unassigned < 0 ? 'Oltre il totale' : 'Fuori dalle buste'}</small><b>{formatSoldi(Math.abs(plan.unassigned))}</b></div>
       </div>
       {err && <p className="error" role="alert">{err}</p>}
       <button className="btn btn-primary btn-block" disabled={busy} onClick={save}>Salva il budget</button>
