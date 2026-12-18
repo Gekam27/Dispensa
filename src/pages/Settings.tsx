@@ -6,6 +6,7 @@ import { supabase, isDemo } from '../lib/supabase'
 import { useAsync } from '../ui/hooks'
 import { useValute } from '../ui/useValute'
 import { BackupCard } from './BackupCard'
+import { Ink } from '../ui/ink'
 
 const PROGRAMS: { id: LoyaltySetting['program']; label: string; chains: string }[] = [
   { id: 'trumf', label: 'Trumf', chains: 'Kiwi, Meny, Spar, Joker' },
@@ -89,12 +90,12 @@ export function Settings() {
           Il pant non conta come spesa
         </label>
       </div>
-      <Link className="card row nav-card" to="/scontrini"><span className="nav-ico" aria-hidden="true">🧾</span><span className="grow">Cronologia scontrini<span className="muted small nav-sub">e importa i vecchi scontrini</span></span><span aria-hidden="true">›</span></Link>
-      <Link className="card row nav-card" to="/soldi/collega"><span className="nav-ico" aria-hidden="true">💳</span><span className="grow">Pagamenti automatici<span className="muted small nav-sub">le spese Apple Pay arrivano da sole in Soldi</span></span><span aria-hidden="true">›</span></Link>
+      <Link className="card row nav-card" to="/scontrini"><span className="nav-ico" aria-hidden="true"><Ink name="receipts" /></span><span className="grow">Cronologia scontrini<span className="muted small nav-sub">e importa i vecchi scontrini</span></span><span aria-hidden="true">›</span></Link>
+      <Link className="card row nav-card" to="/soldi/collega"><span className="nav-ico" aria-hidden="true"><Ink name="card" /></span><span className="grow">Pagamenti automatici<span className="muted small nav-sub">le spese Apple Pay arrivano da sole in Soldi</span></span><span aria-hidden="true">›</span></Link>
       <BackupCard />
       <Link className="card row nav-card" to="/prezzi/impostazioni"><span className="nav-ico" aria-hidden="true">⏱️</span><span className="grow">Tempo, Trippel-Trumf e bonus per categoria</span><span aria-hidden="true">›</span></Link>
-      <Link className="card row nav-card" to="/coinquilini"><span className="nav-ico" aria-hidden="true">👥</span><span className="grow">Coinquilini e chi deve cosa</span><span aria-hidden="true">›</span></Link>
-      <Link className="card row nav-card" to="/cucina"><span className="nav-ico" aria-hidden="true">🍝</span><span className="grow">Cucina: menu della settimana e Indice Nonna</span><span aria-hidden="true">›</span></Link>
+      <Link className="card row nav-card" to="/coinquilini"><span className="nav-ico" aria-hidden="true"><Ink name="people" /></span><span className="grow">Coinquilini e chi deve cosa</span><span aria-hidden="true">›</span></Link>
+      <Link className="card row nav-card" to="/cucina"><span className="nav-ico" aria-hidden="true"><Ink name="bowl" /></span><span className="grow">Cucina: menu della settimana e Indice Nonna</span><span aria-hidden="true">›</span></Link>
       {saved && <p className="muted small" role="status">Salvato.</p>}
       {!isDemo && <button className="btn" onClick={() => supabase!.auth.signOut()}>Esci</button>}
       <p className="muted small">Dispensa {__APP_VERSION__}</p>

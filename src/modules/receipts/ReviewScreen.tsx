@@ -1,3 +1,4 @@
+import { Ink } from '../../ui/ink'
 import { useMemo, useState } from 'react'
 import { getData, type Chain, type Item } from '../../data'
 import { formatNOK } from '../../domain/money'
@@ -118,7 +119,7 @@ function LineRow({ line: l, doubtful, suggestion, items, onEdit, onDelete, onIte
         <input className="grow name" aria-label="Nome" defaultValue={l.name} onBlur={(e) => e.target.value !== l.name && onEdit({ name: e.target.value })} />
         <input className="amount" aria-label="Importo" inputMode="decimal" defaultValue={l.amount.toFixed(2).replace('.', ',')}
           key={l.amount} onBlur={(e) => num(e.target.value) !== l.amount && onEdit({ amount: num(e.target.value) })} />
-        <button className="btn icon" aria-label="Togli riga" onClick={onDelete}>✕</button>
+        <button className="btn icon" aria-label="Togli riga" onClick={onDelete}><Ink name="close" size={18} /></button>
       </div>
       <div className="row small">
         <select aria-label="Tipo" value={l.kind} onChange={(e) => onEdit({ kind: e.target.value as LineKind })}>

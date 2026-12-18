@@ -13,6 +13,7 @@ import { useSoldi, type SoldiData } from './useSoldi'
 import '../dashboard/dashboard.css'
 import '../home/home.css'
 import './soldi.css'
+import { Ink, CatIcon, PurseArt } from '../../ui/ink'
 
 const monthName = new Intl.DateTimeFormat('it-IT', { month: 'long', year: 'numeric' })
 const dayName = new Intl.DateTimeFormat('it-IT', { weekday: 'short', day: 'numeric', month: 'short' })
@@ -23,15 +24,19 @@ const dayMonth = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'shor
 export function SoldiHead({ add = true }: { add?: boolean }) {
   return (
     <>
-      <div className="s-head">
-        <h1>Soldi</h1>
-        {add && <Link className="btn btn-primary" to="/soldi/nuovo" aria-label="Aggiungi una spesa o un'entrata">+ Aggiungi</Link>}
+      <div className="ink-head">
+        <div className="grow">
+          <h1>Soldi</h1>
+          <p className="muted small">Ogni spesa nella sua busta.</p>
+          {add && <Link className="btn btn-primary s-add" to="/soldi/nuovo" aria-label="Aggiungi una spesa o un'entrata">+ Aggiungi</Link>}
+        </div>
+        <PurseArt />
       </div>
       <nav className="s-tools" aria-label="Strumenti del budget">
-        <Link to="/soldi/budget"><span aria-hidden="true">🎯</span>Budget</Link>
-        <Link to="/soldi/fisse"><span aria-hidden="true">🔁</span>Spese fisse</Link>
-        <Link to="/soldi/categorie"><span aria-hidden="true">🏷️</span>Categorie</Link>
-        <Link to="/statistiche"><span aria-hidden="true">📊</span>Statistiche</Link>
+        <Link to="/soldi/budget"><Ink name="target" size={20} />Budget</Link>
+        <Link to="/soldi/fisse"><Ink name="repeat" size={20} />Spese fisse</Link>
+        <Link to="/soldi/categorie"><Ink name="tag" size={20} />Categorie</Link>
+        <Link to="/statistiche"><Ink name="chart" size={20} />Statistiche</Link>
       </nav>
     </>
   )
@@ -95,7 +100,7 @@ function SoldiBody({ d, reload, current, now }: { d: SoldiData; reload: () => vo
       <Hero d={d} current={current} now={now} />
       {!hasPayments && current && (
         <div className="card stack">
-          <h2>💳 Le spese arrivano da sole</h2>
+          <h2>Le spese arrivano da sole</h2>
           <p className="small">Collega Apple Pay: ogni volta che paghi con l'iPhone, la spesa compare qui con la categoria già indovinata. Bastano 5 minuti, una volta sola.</p>
           <Link className="btn btn-primary" to="/soldi/collega">Collega i pagamenti automatici</Link>
           <Link className="btn" to="/soldi/nuovo">Aggiungi una spesa a mano</Link>
@@ -113,7 +118,7 @@ function SoldiBody({ d, reload, current, now }: { d: SoldiData; reload: () => vo
               return (
                 <li key={m.receiptId}>
                   <button className="s-row" onClick={() => setOpen(d.payments.find((p) => p.id === m.paymentIds[0]) ?? null)}>
-                    <span className="s-ico" aria-hidden="true">🧾</span>
+                    <span className="s-ico" aria-hidden="true"><Ink name="receipt" /></span>
                     <span className="s-what">
                       <span className="s-name">Scontrino {d.chainName(r.chain_id)}</span>
                       <span className="s-meta"><span className="s-tag warn">quale pagamento?</span><span>{m.paymentIds.length} possibili</span></span>
@@ -209,7 +214,7 @@ function Envelopes({ d, now, current }: { d: SoldiData; now: Date; current: bool
   if (!withBudget.length && !extra.length) {
     return (
       <Link className="card row nav-card" to="/soldi/budget">
-        <span className="nav-ico" aria-hidden="true">🎯</span>
+        <span className="nav-ico" aria-hidden="true"><Ink name="target" /></span>
         <span className="grow"><b>Dividi il budget in buste</b><span className="muted small nav-sub">quanto per spesa, affitto, uscite, trasporti…</span></span>
         <span aria-hidden="true">›</span>
       </Link>
@@ -248,7 +253,7 @@ function EnvelopeRow({ c, spent, d, now, current }: { c: MoneyCategory; spent: n
   return (
     <li>
       <Link className="s-env" to={`/soldi/categoria/${c.id}`}>
-        <span className="s-ico" aria-hidden="true">{c.icon}</span>
+        <span className="s-ico" aria-hidden="true"><CatIcon icon={c.icon} label={c.label} /></span>
         <span className="s-env-body">
           <span className="s-env-head">
             <span className="s-name">{c.label}</span>
@@ -276,7 +281,7 @@ function Upcoming({ d, now }: { d: SoldiData; now: Date }) {
     if (d.needsBudgetMigration) return null
     return (
       <Link className="card row nav-card" to="/soldi/fisse">
-        <span className="nav-ico" aria-hidden="true">🔁</span>
+        <span className="nav-ico" aria-hidden="true"><Ink name="repeat" /></span>
         <span className="grow"><b>Spese fisse</b><span className="muted small nav-sub">affitto, telefono, abbonamenti: si segnano da sole ogni mese</span></span>
         <span aria-hidden="true">›</span>
       </Link>
@@ -295,7 +300,7 @@ function Upcoming({ d, now }: { d: SoldiData; now: Date }) {
           const c = categoryOf(r.category, d.categories)
           return (
             <li key={r.id}>
-              <span className="s-ico" aria-hidden="true">{c?.icon ?? '🔁'}</span>
+              <span className="s-ico" aria-hidden="true">{c ? <CatIcon icon={c.icon} label={c.label} /> : <Ink name="repeat" />}</span>
               <span className="s-what"><span className="s-name">{r.label}</span><span className="s-meta">{dayMonth.format(at)}</span></span>
               <span className={`s-amt ${r.kind === 'income' ? 'refund' : ''}`}>{r.kind === 'income' ? '+' : ''}{formatSoldi(r.amount_nok)}</span>
             </li>
@@ -350,7 +355,7 @@ function Movements({ d, now, onOpen, onReceipt }: { d: SoldiData; now: Date; onO
             ))}
             {used.map((c) => (
               <button key={c.id} className="s-chip" aria-pressed={filter === c.id} onClick={() => setFilter(filter === c.id ? 'all' : c.id)}>
-                <span aria-hidden="true">{c.icon}</span> {c.label}
+                <CatIcon icon={c.icon} label={c.label} size={20} /> {c.label}
               </button>
             ))}
           </div>
@@ -372,7 +377,7 @@ function Movements({ d, now, onOpen, onReceipt }: { d: SoldiData; now: Date; onO
                     <PaymentRow p={m.payment} category={m.category} cats={d.categories} onOpen={() => onOpen(m.payment)} />
                   ) : (
                     <button className="s-row" onClick={() => onReceipt(m.id)}>
-                      <span className="s-ico" aria-hidden="true">🛒</span>
+                      <span className="s-ico" aria-hidden="true"><Ink name="basket" /></span>
                       <span className="s-what">
                         <span className="s-name">{d.chainName(m.receipt.chain_id)}</span>
                         <span className="s-meta"><span>Spesa</span><span className="s-tag">scontrino</span><span>{timeFmt.format(new Date(m.at))}</span></span>
@@ -399,13 +404,13 @@ export function PaymentRow({ p, category, cats, onOpen, reason }: { p: Payment; 
   const amtClass = p.status === 'ignored' ? 'off' : p.amount_nok == null ? 'unknown' : income || p.amount_nok < 0 ? 'refund' : ''
   return (
     <button className="s-row" onClick={onOpen}>
-      <span className={`s-ico${c ? '' : ' q'}`} aria-hidden="true">{c?.icon ?? '?'}</span>
+      <span className={`s-ico${c ? '' : ' q'}`} aria-hidden="true">{c ? <CatIcon icon={c.icon} label={c.label} /> : '?'}</span>
       <span className="s-what">
         <span className="s-name">{p.merchant}</span>
         <span className="s-meta">
           <span>{c ? c.label : 'Senza categoria'}</span>
           {p.status === 'ignored' && <span className="s-tag">{p.source === 'recurring' ? 'saltata' : 'ignorato'}</span>}
-          {p.receipt_id && <span className="s-tag ok">✓ scontrino</span>}
+          {p.receipt_id && <span className="s-tag ok">scontrino</span>}
           {(reason || why === 'amount' || why === 'duplicate') && why && <span className="s-tag warn">{REASON[why]}</span>}
           {p.source === 'auto' && p.status === 'new' && !why && <span className="s-tag auto">auto</span>}
           {p.source === 'manual' && !income && <span className="s-tag">manuale</span>}

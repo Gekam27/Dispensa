@@ -1,62 +1,71 @@
 /*
  * Dispensa – token di design. I componenti (base.css e i css dei moduli) usano solo queste variabili.
  *
- * Direzione: "dispensa nordica". Carta d'avena calda come fondo, superfici bianche pulite,
- * un verde basilico profondo come colore del marchio, pomodoro e zafferano come accenti
- * caldi (solo per segnali: sforato, attenzione). Numeri grandi, arrotondati, tabellari.
+ * Direzione: "Washi di primavera". Carta giapponese con le fibre, inchiostro color prugna,
+ * molto spazio vuoto, un solo accento rosa ciliegio e il verde delle foglie nuove per ciò che va bene.
+ * Illustrazioni a inchiostro (src/ui/ink), mai emoji. In scuro: una notte di primavera.
  */
 :root {
   color-scheme: light dark;
 
-  /* ── Colori: fondo e superfici ─────────────────────────────────────── */
-  --color-bg: #f5f2ea;              /* avena */
-  --color-bg-2: #ede8dc;            /* avena più scura, per incavi e tracce */
-  --color-surface: #ffffff;
-  --color-surface-2: #faf8f3;       /* superficie dentro una card (campi, liste) */
-  --color-sunken: #f0ece3;
-  --color-line: #e7e1d4;
-  --color-line-strong: #d6cfbf;
-  --color-hairline: rgb(60 50 30 / 0.08);
+  /* ── Colori: carta e superfici ─────────────────────────────────────── */
+  --color-bg: #f6eeea;              /* washi rosata */
+  --color-bg-2: #efe4df;
+  --color-surface: #fbf7f4;         /* foglio appoggiato sulla carta */
+  --color-surface-2: #f8f1ed;
+  --color-sunken: #efe4df;
+  --color-line: #e7d6d3;
+  --color-line-strong: #d8c4c1;
+  --color-hairline: rgb(90 50 60 / 0.10);
 
-  /* ── Colori: testo ─────────────────────────────────────────────────── */
-  --color-text: #1b211d;
-  --color-text-2: #3d443f;
-  --color-muted: #6a6a60;           /* 5.0:1 su avena, 5.6:1 su bianco */
-  --color-faint: #8d8b80;
+  /* ── Colori: inchiostro ────────────────────────────────────────────── */
+  --color-text: #3a2f33;            /* inchiostro prugna: 11:1 sulla carta */
+  --color-text-2: #54474b;
+  --color-muted: #76656a;           /* 5.0:1 sulla carta */
+  --color-faint: #9a888d;
+  --color-ink: #3a2f33;             /* bottoni pieni */
+  --color-ink-on: #fbf7f4;
 
-  /* ── Colori: marchio e segnali ─────────────────────────────────────── */
-  --color-primary: #1c6b47;         /* basilico: 6.4:1 su bianco */
-  --color-primary-strong: #145537;
+  /* ── Colori: sakura, foglia e segnali ──────────────────────────────── */
+  --color-primary: #ae4462;         /* sakura scuro, per link e stato attivo: 5.0:1 */
+  --color-primary-strong: #93354f;
   --color-primary-ink: #ffffff;
-  --color-primary-soft: #e3efe6;
-  --color-primary-soft-ink: #14523a;
-  --color-accent: #d4572f;          /* pomodoro */
-  --color-warn: #a86200;            /* zafferano scuro: 4.7:1 su bianco */
-  --color-warn-soft: #fbeed6;
-  --color-danger: #c03a2b;
-  --color-danger-soft: #fbe5e0;
-  --color-good: #1c6b47;
+  --color-primary-soft: #f6dfe5;
+  --color-primary-soft-ink: #8e3350;
+  --color-accent: #d9708a;          /* sakura: puntini, sottolineature, petali */
+  --color-blossom: #f2b6c4;
+  --color-leaf: #8db36a;            /* foglia nuova: barre che vanno bene */
+  --color-warn: #946000;            /* 4.9:1 */
+  --color-warn-soft: #f6e6cc;
+  --color-danger: #b23f28;          /* vermiglio: sforato */
+  --color-danger-soft: #f7dfd7;
+  --color-good: #4f7634;            /* testo "va bene": 5.0:1 */
+  --color-tomato: #d2452f;
 
-  /* Card "eroe" (sempre scura e verde, in chiaro e in scuro) */
-  --hero-bg: radial-gradient(120% 140% at 100% 0%, #2f8a5f 0%, #1c6b47 38%, #10422c 100%);
-  --hero-bg-over: radial-gradient(120% 140% at 100% 0%, #e0714b 0%, #b5432a 45%, #6e2416 100%);
-  --hero-ink: #ffffff;
-  --hero-ink-2: rgb(255 255 255 / 0.78);
+  /* Il numero del giorno sta sulla carta, senza card */
+  --hero-bg: transparent;
+  --hero-bg-over: transparent;
+  --hero-ink: var(--color-text);
+  --hero-ink-2: var(--color-muted);
+
+  /* Fibre della carta (fondo della pagina) */
+  --paper-fibres: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.012 0.25' numOctaves='2' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 0.6  0 0 0 0 0.42  0 0 0 0 0.45  0 0 0 0.16 0'/%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23f)'/%3E%3C/svg%3E");
 
   /* ── Tipografia ────────────────────────────────────────────────────── */
-  --font-body: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --font-num: ui-rounded, 'SF Pro Rounded', -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
+  --font-body: 'Noto Sans JP', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-display: 'Klee One', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-num: 'Noto Sans JP', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --weight-num: 300;
 
   --text-2xs: 0.6875rem;  /* 11 */
   --text-xs: 0.75rem;     /* 12 */
   --text-sm: 0.875rem;    /* 14 */
   --text-md: 1rem;        /* 16 */
-  --text-lg: 1.0625rem;   /* 17: titoli delle card, come iOS */
-  --text-xl: 2.125rem;    /* 34: numeri hero nelle card */
-  --text-title: 2.125rem; /* 34: large title iOS */
-  --text-hero: 3.75rem;   /* 60: il numero del giorno */
+  --text-lg: 1.125rem;    /* 18: titoli delle sezioni, a mano */
+  --text-xl: 2.25rem;     /* 36: numeri nelle card */
+  --text-title: 2.125rem; /* 34: titolo pagina */
+  --text-hero: 5.5rem;    /* 88: il numero del giorno */
 
   /* ── Spazi (griglia da 4) ──────────────────────────────────────────── */
   --space-1: 0.25rem;
@@ -67,24 +76,24 @@
   --space-6: 1.5rem;
   --space-8: 2rem;
 
-  /* ── Forme ─────────────────────────────────────────────────────────── */
-  --radius-xs: 8px;
-  --radius-sm: 12px;
-  --radius: 20px;
-  --radius-lg: 26px;
+  /* ── Forme: angoli quasi vivi, come fogli ──────────────────────────── */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius: 6px;
+  --radius-lg: 8px;
   --radius-pill: 999px;
 
-  /* ── Elevazione ────────────────────────────────────────────────────── */
-  --shadow-xs: 0 1px 1px rgb(60 45 20 / 0.04);
-  --shadow: 0 0 0 0.5px rgb(60 45 20 / 0.04), 0 1px 2px rgb(60 45 20 / 0.05), 0 6px 20px -6px rgb(60 45 20 / 0.08);
-  --shadow-lg: 0 1px 2px rgb(30 25 10 / 0.06), 0 12px 32px -8px rgb(30 25 10 / 0.18);
-  --shadow-hero: 0 1px 2px rgb(16 66 44 / 0.25), 0 16px 36px -12px rgb(16 66 44 / 0.55);
-  --shadow-btn: 0 1px 0 rgb(255 255 255 / 0.18) inset, 0 1px 2px rgb(16 66 44 / 0.25), 0 6px 16px -6px rgb(16 66 44 / 0.45);
+  /* ── Elevazione: quasi nessuna, la carta è piatta ──────────────────── */
+  --shadow-xs: none;
+  --shadow: none;
+  --shadow-lg: 0 1px 2px rgb(60 30 40 / 0.06), 0 12px 28px -10px rgb(60 30 40 / 0.18);
+  --shadow-hero: none;
+  --shadow-btn: none;
 
-  /* ── Vetro (tab bar) ───────────────────────────────────────────────── */
-  --glass-bg: rgb(255 255 255 / 0.72);
-  --glass-border: rgb(255 255 255 / 0.9);
-  --glass-shadow: 0 0 0 0.5px rgb(60 45 20 / 0.10), 0 10px 30px -6px rgb(40 30 10 / 0.22);
+  /* ── Barra in basso ────────────────────────────────────────────────── */
+  --glass-bg: color-mix(in srgb, var(--color-bg) 94%, transparent);
+  --glass-border: var(--color-line-strong);
+  --glass-shadow: none;
 
   /* ── Movimento ─────────────────────────────────────────────────────── */
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -93,51 +102,48 @@
   --dur: 220ms;
 
   /* ── Layout ────────────────────────────────────────────────────────── */
-  --nav-height: 64px;
+  --nav-height: 60px;
   --nav-gap: 10px;
   --content-max: 560px;
   --focus-ring: 0 0 0 3px var(--color-bg), 0 0 0 5px var(--color-primary);
 }
 
+/* Notte di primavera: carta scura color prugna, inchiostro chiaro, sakura più luminoso. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-bg: #0f1211;
-    --color-bg-2: #171b19;
-    --color-surface: #191d1b;
-    --color-surface-2: #1f2421;
-    --color-sunken: #141816;
-    --color-line: #2a302c;
-    --color-line-strong: #3a423d;
-    --color-hairline: rgb(255 255 255 / 0.07);
+    --color-bg: #1d1719;
+    --color-bg-2: #241d20;
+    --color-surface: #251e21;
+    --color-surface-2: #2b2327;
+    --color-sunken: #211a1d;
+    --color-line: #3a3034;
+    --color-line-strong: #4a3e43;
+    --color-hairline: rgb(255 230 236 / 0.08);
 
-    --color-text: #eef1ec;
-    --color-text-2: #cfd5cf;
-    --color-muted: #9ba49d;           /* 7:1 sulla superficie */
-    --color-faint: #78817a;
+    --color-text: #f1e6e3;
+    --color-text-2: #d9cbc8;
+    --color-muted: #b3a2a6;           /* 7:1 sulla carta scura */
+    --color-faint: #8a787d;
+    --color-ink: #f1e6e3;
+    --color-ink-on: #1d1719;
 
-    --color-primary: #5fcf98;         /* basilico chiaro */
-    --color-primary-strong: #7ddcad;
-    --color-primary-ink: #06180f;
-    --color-primary-soft: rgb(95 207 152 / 0.14);
-    --color-primary-soft-ink: #8fe3b9;
-    --color-accent: #f08a62;
-    --color-warn: #f0b24a;
-    --color-warn-soft: rgb(240 178 74 / 0.14);
-    --color-danger: #f3806f;
-    --color-danger-soft: rgb(243 128 111 / 0.14);
-    --color-good: #5fcf98;
+    --color-primary: #f29ab0;
+    --color-primary-strong: #f7b6c6;
+    --color-primary-ink: #2a0e17;
+    --color-primary-soft: rgb(242 154 176 / 0.14);
+    --color-primary-soft-ink: #f7b6c6;
+    --color-accent: #e5809a;
+    --color-blossom: #b86a7d;
+    --color-leaf: #9cc77a;
+    --color-warn: #e8b35a;
+    --color-warn-soft: rgb(232 179 90 / 0.14);
+    --color-danger: #f08a70;
+    --color-danger-soft: rgb(240 138 112 / 0.14);
+    --color-good: #9cc77a;
+    --color-tomato: #e0573f;
 
-    --hero-bg: radial-gradient(120% 140% at 100% 0%, #2c7f57 0%, #19573b 42%, #0c2c1e 100%);
-    --hero-bg-over: radial-gradient(120% 140% at 100% 0%, #c25a39 0%, #8a3320 45%, #3e150c 100%);
+    --paper-fibres: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.012 0.25' numOctaves='2' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 0.85  0 0 0 0 0.9  0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23f)'/%3E%3C/svg%3E");
 
-    --shadow-xs: none;
-    --shadow: 0 0 0 0.5px rgb(255 255 255 / 0.02), 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 8px 24px -10px rgb(0 0 0 / 0.6);
     --shadow-lg: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 16px 40px -10px rgb(0 0 0 / 0.7);
-    --shadow-hero: 0 1px 0 rgb(255 255 255 / 0.08) inset, 0 16px 40px -14px rgb(0 0 0 / 0.8);
-    --shadow-btn: 0 1px 0 rgb(255 255 255 / 0.25) inset, 0 6px 18px -8px rgb(95 207 152 / 0.45);
-
-    --glass-bg: rgb(30 35 32 / 0.68);
-    --glass-border: rgb(255 255 255 / 0.08);
-    --glass-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.6), 0 12px 32px -6px rgb(0 0 0 / 0.7);
   }
 }

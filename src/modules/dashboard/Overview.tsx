@@ -61,9 +61,9 @@ export function Overview({ d, reload }: { d: DashData; reload: () => void }) {
               <div className="d-budget-today" style={{ left: `${elapsed * 100}%` }} title="Dove dovresti essere oggi" />
             </div>
             <p className="d-status small">
-              {status === 'over' && <>⛔ Budget superato di {kr(month.total - budget)}</>}
-              {status === 'warn' && <>⚠️ Di questo passo arrivi a {kr(projected)} a fine mese</>}
-              {status === 'ok' && <>✅ In linea: previsione a fine mese {kr(projected)}</>}
+              {status === 'over' && <>Budget superato di {kr(month.total - budget)}</>}
+              {status === 'warn' && <>Di questo passo arrivi a {kr(projected)} a fine mese</>}
+              {status === 'ok' && <>In linea: previsione a fine mese {kr(projected)}</>}
               <span className="muted"> · restano {kr(Math.max(0, budget - month.total))}</span>
             </p>
           </>
@@ -86,7 +86,7 @@ export function Overview({ d, reload }: { d: DashData; reload: () => void }) {
         <section className="card">
           <div className="d-row">
             <h2>Probabilmente ti serve</h2>
-            <button className="d-link" onClick={hintsToList}>🛒 Metti in lista</button>
+            <button className="d-link" onClick={hintsToList}>Metti in lista</button>
           </div>
           <ul className="d-list">
             {hints.map((h) => {

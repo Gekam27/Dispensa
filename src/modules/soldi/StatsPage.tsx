@@ -72,7 +72,7 @@ function StatsBody({ h, range, setRange }: { h: SoldiHistory; range: 6 | 12; set
     const sums = new Map<string, number>()
     for (const m of src) for (const [k, v] of Object.entries(m.byCategory)) sums.set(k, (sums.get(k) ?? 0) + v)
     return h.categories.filter((c) => c.kind === 'expense' && (sums.get(c.id) ?? 0) > 0)
-      .map((c) => ({ id: c.id, name: `${c.icon} ${c.label}`, value: Math.round(((sums.get(c.id) ?? 0) / src.length) * 100) / 100 }))
+      .map((c) => ({ id: c.id, name: c.label, value: Math.round(((sums.get(c.id) ?? 0) / src.length) * 100) / 100 }))
       .sort((a, b) => b.value - a.value)
   }, [catPeriod, h, range]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -183,7 +183,7 @@ function StatsBody({ h, range, setRange }: { h: SoldiHistory; range: 6 | 12; set
                 const cat = categoryOf(c.id, h.categories)
                 return (
                   <tr key={c.id}>
-                    <td><Link to={`/soldi/categoria/${c.id}`}>{cat?.icon} {cat?.label}</Link><div className="muted small">di solito {formatSoldi(c.avg)}</div></td>
+                    <td><Link to={`/soldi/categoria/${c.id}`}>{cat?.label}</Link><div className="muted small">di solito {formatSoldi(c.avg)}</div></td>
                     <td className="num">{formatSoldi(c.now)}</td>
                     <td className={`num ${c.diff > 0 ? 'd-bad' : 'd-good'}`}>{c.diff > 0 ? '+' : '−'}{formatSoldi(Math.abs(c.diff))}</td>
                   </tr>

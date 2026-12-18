@@ -9,6 +9,7 @@ import { classifyPayment, ruleFromCorrection } from '../../domain/money/classify
 import { receiptCandidates } from '../../domain/money/match'
 import { needsAttention } from '../../domain/money/totals'
 import type { SoldiData } from './useSoldi'
+import { Ink, CatIcon } from '../../ui/ink'
 
 const when = new Intl.DateTimeFormat('it-IT', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
@@ -71,7 +72,7 @@ export function PaymentSheet({ payment: p, d, onClose, onSaved }: { payment: Pay
       <div className="s-sheet" role="dialog" aria-modal="true" aria-labelledby="s-sheet-title">
         <span className="s-grip" aria-hidden="true" />
         <div className="s-sheet-head">
-          <span className={`s-ico${c ? '' : ' q'}`} aria-hidden="true">{c?.icon ?? '?'}</span>
+          <span className={`s-ico${c ? '' : ' q'}`} aria-hidden="true">{c ? <CatIcon icon={c.icon} label={c.label} /> : '?'}</span>
           <div className="grow">
             <h2 id="s-sheet-title">{p.merchant}</h2>
             <p className="muted small">
@@ -116,7 +117,7 @@ export function PaymentSheet({ payment: p, d, onClose, onSaved }: { payment: Pay
           {choices.map((x) => (
             <button key={x.id} className="s-cat" aria-pressed={cls.category === x.id} disabled={busy}
               onClick={() => save({ category: x.id, status: p.status === 'ignored' ? 'ok' : why === 'amount' || why === 'duplicate' ? p.status : 'ok' }, { category: x.id })}>
-              <span aria-hidden="true">{x.icon}</span><span>{x.label}</span>
+              <CatIcon icon={x.icon} label={x.label} size={20} /><span>{x.label}</span>
             </button>
           ))}
         </div>
@@ -124,7 +125,7 @@ export function PaymentSheet({ payment: p, d, onClose, onSaved }: { payment: Pay
 
         {!income && receipt && (
           <div className="card row">
-            <span className="grow small">✓ Scontrino abbinato: <Link to={`/scontrini/${receipt.id}`}>{d.chainName(receipt.chain_id)}, {formatNOK(receipt.total)}</Link>. Conta una volta sola.</span>
+            <span className="grow small">Scontrino abbinato: <Link to={`/scontrini/${receipt.id}`}>{d.chainName(receipt.chain_id)}, {formatNOK(receipt.total)}</Link>. Conta una volta sola.</span>
             <button className="d-link" disabled={busy} onClick={() => save({ receipt_id: null })}>Scollega</button>
           </div>
         )}
@@ -133,7 +134,7 @@ export function PaymentSheet({ payment: p, d, onClose, onSaved }: { payment: Pay
             <p className="small"><b>È la stessa spesa di uno scontrino?</b> Abbinali e lo scontrino non si conta due volte.</p>
             {candidates.map((r) => (
               <button key={r.id} className="btn" disabled={busy} onClick={() => save({ receipt_id: r.id })}>
-                🧾 {d.chainName(r.chain_id)} · {formatNOK(r.total)} · {when.format(new Date(r.purchased_at))}
+                <Ink name="receipt" size={18} /> {d.chainName(r.chain_id)} · {formatNOK(r.total)} · {when.format(new Date(r.purchased_at))}
               </button>
             ))}
           </div>

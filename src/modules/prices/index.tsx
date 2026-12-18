@@ -8,5 +8,5 @@ export const pricesModule: AppModule = {
     { path: 'prezzi', element: <PricesPage /> },
     { path: 'prezzi/impostazioni', element: <PricePrefsPage /> },
   ],
-  tab: { path: 'prezzi', label: 'Prezzi', icon: '🏷️', order: 30 },
+  tab: { path: 'prezzi', label: 'Prezzi', order: 30 },
 }

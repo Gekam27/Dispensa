@@ -46,7 +46,7 @@ export function PriceHistoryCard() {
           vengono riconosciuti subito alla prossima scansione. Non aggiunge spese: sono solo prezzi.
         </p>
         <label className="btn btn-primary">
-          {busy ? 'Carico…' : '📂 Scegli il resoconto (.md)'}
+          {busy ? 'Carico…' : 'Scegli il resoconto (.md)'}
           {/* Nessun filtro "accept": Safari su Mac non riconosce .md e lo rende grigio. Il contenuto lo controlla il parser. */}
           <input type="file" hidden disabled={busy}
             onChange={(e) => { const f = e.target.files?.[0]; if (f) run(() => f.text()) }} />

@@ -13,7 +13,7 @@ export function CheckoutCheck({ receipt, lines }: { receipt: Receipt; lines: Rec
   }, [receipt.id, lines.length])
   if (!data) return null
   if (!data.issues.length) {
-    return <p className="small cassa-ok">✓ Controllo cassa: nessuna doppia battitura{data.hasHistory ? ' né prezzo sopra lo scaffale' : ''}.</p>
+    return <p className="small cassa-ok">Controllo cassa: nessuna doppia battitura{data.hasHistory ? ' né prezzo sopra lo scaffale' : ''}.</p>
   }
   return (
     <div className="card stack cassa" role="status">
@@ -24,7 +24,7 @@ export function CheckoutCheck({ receipt, lines }: { receipt: Receipt; lines: Rec
       <ul className="mini">
         {data.issues.map((i) => (
           <li key={i.kind + i.lineIds.join()} className="small">
-            {i.kind === 'doppia' ? '⚠️ ' : i.kind === 'sovrapprezzo' ? '💸 ' : '🔎 '}
+            
             {i.message}
           </li>
         ))}

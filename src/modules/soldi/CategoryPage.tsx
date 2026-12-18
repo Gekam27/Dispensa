@@ -11,6 +11,7 @@ import { Meter } from './SoldiPage'
 import { useHistory, type SoldiHistory } from './useHistory'
 import '../dashboard/dashboard.css'
 import './soldi.css'
+import { Ink, CatIcon } from '../../ui/ink'
 
 const monthShort = new Intl.DateTimeFormat('it-IT', { month: 'short' })
 const monthLong = new Intl.DateTimeFormat('it-IT', { month: 'long', year: 'numeric' })
@@ -46,7 +47,7 @@ function CategoryBody({ h, id }: { h: SoldiHistory; id: string }) {
 
   return (
     <>
-      <div className="row"><Link className="btn" to="/soldi" aria-label="Indietro">‹</Link><h1><span aria-hidden="true">{c.icon}</span> {c.label}</h1></div>
+      <div className="row"><Link className="btn" to="/soldi" aria-label="Indietro">‹</Link><h1><CatIcon icon={c.icon} label={c.label} size={28} /> {c.label}</h1></div>
       <div className="card stack">
         <div className="d-row">
           <span className="muted small">{monthLong.format(cur.month.start)}</span>
@@ -83,12 +84,12 @@ function CategoryBody({ h, id }: { h: SoldiHistory; id: string }) {
       {id === 'spesa' && (
         <div className="s-links">
           <Link className="card row nav-card" to="/scontrini">
-            <span className="nav-ico" aria-hidden="true">🧾</span>
+            <span className="nav-ico" aria-hidden="true"><Ink name="receipt" /></span>
             <span className="grow"><b>Cronologia scontrini</b><span className="muted small nav-sub">tutti gli scontrini, mese per mese</span></span>
             <span aria-hidden="true">›</span>
           </Link>
           <Link className="card row nav-card" to="/statistiche/spesa">
-            <span className="nav-ico" aria-hidden="true">📊</span>
+            <span className="nav-ico" aria-hidden="true"><Ink name="chart" /></span>
             <span className="grow"><b>Statistiche della spesa</b><span className="muted small nav-sub">catene, categorie alimentari, inflazione</span></span>
             <span aria-hidden="true">›</span>
           </Link>

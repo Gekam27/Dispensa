@@ -16,7 +16,7 @@ function CopyBox({ label, value, mono = true }: { label: string; value: string; 
       <div className="row"><span className="grow">{label}</span>
         {typeof navigator !== 'undefined' && navigator.clipboard && (
           <button className="d-link" onClick={() => void navigator.clipboard.writeText(value).then(() => { setDone(true); setTimeout(() => setDone(false), 2000) })}>
-            {done ? 'Copiato ✓' : 'Copia'}
+            {done ? 'Copiato' : 'Copia'}
           </button>
         )}
       </div>
@@ -60,7 +60,7 @@ export function PaymentSetup() {
     setBusy(true)
     try {
       await (await getData()).ingestPayment({ chiave: fresh, importo: '0,00 kr', esercente: 'Prova Dispensa', carta: 'Prova', quando: new Date().toISOString() })
-      setMsg({ ok: true, text: 'Arrivata ✓ La trovi in Soldi come «Prova Dispensa» da 0 kr (puoi ignorarla).' })
+      setMsg({ ok: true, text: 'Arrivata. La trovi in Soldi come «Prova Dispensa» da 0 kr (puoi ignorarla).' })
       reload()
     } catch {
       setMsg({ ok: false, text: 'Non è arrivata. Controlla di aver eseguito 0009_soldi.sql su Supabase e riprova.' })
