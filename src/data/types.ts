@@ -199,13 +199,50 @@ export interface HomeState {
 export const DEFAULT_HOME_STATE: HomeState = { payday_day: 15, forecasts: [], exam_until: null, challenge: null }
 
 /** Categorie della scheda Soldi (tutte le spese, non solo alimentari): lista fissa, vedi src/domain/money/categories.ts. */
-export type SpendCategory = 'spesa' | 'fuori' | 'trasporti' | 'casa' | 'abbonamenti' | 'svago' | 'salute' | 'altro'
+/** Id di una categoria Soldi: una di base ('spesa', 'fuori', ...) o creata da te (slug). */
+export type SpendCategory = string
+
+/** Spesa o entrata. */
+export type MoneyKind = 'expense' | 'income'
+
+/** Tabella money_categories: modifiche alle categorie di base e categorie create da te. */
+export interface MoneyCategoryRow {
+  user_id: string
+  id: string
+  label: string
+  icon: string
+  kind: MoneyKind
+  /** Budget del mese; per 'spesa' si usa user_settings.monthly_budget. */
+  budget: number | null
+  position: number
+  hidden: boolean
+  custom: boolean
+  updated_at: string
+}
+
+/** Tabella recurring_payments: spesa o entrata fissa che si ripete ogni mese. */
+export interface RecurringPayment {
+  id: string
+  user_id: string
+  label: string
+  amount_nok: number
+  kind: MoneyKind
+  category: SpendCategory
+  /** 1-31 (31 = ultimo giorno del mese). */
+  day_of_month: number
+  /** 'YYYY-MM-01': primo mese in cui conta. */
+  starts_on: string
+  active: boolean
+  created_at: string
+}
 
 /** Tabella payments: un pagamento (Apple Pay automatico o aggiunto a mano). */
 export interface Payment {
   id: string
   user_id: string
-  source: 'auto' | 'manual'
+  source: 'auto' | 'manual' | 'recurring'
+  /** expense = spesa (anche i rimborsi, negativi); income = entrata. */
+  kind: MoneyKind
   /** Testo dell'importo così come è arrivato ("312,50 kr"). */
   amount_raw: string | null
   /** Corone; null = da leggere (fuori dai totali). Negativo = rimborso. */

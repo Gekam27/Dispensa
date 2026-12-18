@@ -80,3 +80,13 @@
 .h-receipt-row > span:first-child { overflow: hidden; text-overflow: ellipsis; }
 .h-receipt-row.tot { font-weight: 800; font-size: 1.05rem; margin: 2px 0; }
 .h-receipt-hr { border-top: 2px dashed #c9c4b6; margin: 10px 0; }
+
+/* Cronologia scontrini (niente più scheda propria) e budget della spesa nella card vuota */
+.h-history { align-self: center; margin-top: calc(-1 * var(--space-2)); padding: 8px 14px; font-size: var(--text-sm); font-weight: 650; color: var(--color-primary-soft-ink); text-decoration: none; }
+.h-budget-form { display: flex; gap: 8px; }
+.h-budget-form input {
+  flex: 1; min-width: 0; min-height: 44px; padding: 0 14px; border-radius: 12px; border: 0; background: rgb(255 255 255 / 0.16);
+  color: #fff; font: inherit; font-weight: 650;
+}
+.h-budget-form input::placeholder { color: rgb(255 255 255 / 0.7); }
+.h-hero.h-empty .h-budget-form .btn { align-self: stretch; }

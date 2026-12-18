@@ -7,7 +7,7 @@ import type { DataSource, DateRange } from './source'
 import { DEFAULT_HOME_STATE } from './types'
 import type {
   CurrentPrice, Flatmate, HomeState, Item, LineShare, MerchantRule, Payment, PaymentKey, Product, ItemMapping, LineSpend, LoyaltySetting, Price,
-  Receipt, ReceiptLine, UserSettings,
+  MoneyCategoryRow, Receipt, ReceiptLine, RecurringPayment, UserSettings,
 } from './types'
 
 const USER = 'demo-user'
@@ -40,12 +40,14 @@ export interface MemoryState {
   payments: Payment[]
   rules: MerchantRule[]
   keys: MemoryKey[]
+  categories: MoneyCategoryRow[]
+  recurring: RecurringPayment[]
 }
 
 export function emptyState(): MemoryState {
   return {
     items: [], mappings: [], receipts: [], lines: [], prices: [], loyalty: [], flatmates: [], shares: [], products: [], home: DEFAULT_HOME_STATE,
-    payments: [], rules: [], keys: [],
+    payments: [], rules: [], keys: [], categories: [], recurring: [],
     settings: { user_id: USER, monthly_budget: null, total_budget: null, weekly_budget: null, second_store_min_saving: 30, pant_mode: 'subtract', updated_at: now() },
   }
 }
@@ -191,10 +193,47 @@ export function memorySource(state: MemoryState = emptyState()): DataSource {
     async addPayment(input) {
       const row: Payment = {
         id: id(), user_id: USER, amount_raw: null, card: null, category: null, chain_id: null, status: 'ok', flag: null, note: null,
-        receipt_id: null, token_id: null, dedupe_key: null, created_at: now(), ...input, source: 'manual',
+        receipt_id: null, token_id: null, dedupe_key: null, created_at: now(), kind: 'expense', ...input, source: input.source === 'recurring' ? 'recurring' : 'manual',
       }
+      if (row.dedupe_key && s.payments.some((p) => p.dedupe_key === row.dedupe_key)) throw new Error('duplicate key value violates unique constraint')
       s.payments = [...s.payments, row]
       return row
+    },
+    async addRecurringOccurrences(rows) {
+      let n = 0
+      for (const r of rows) {
+        if (s.payments.some((p) => p.dedupe_key === r.dedupe_key)) continue
+        await this.addPayment({ ...r, source: 'recurring' })
+        n++
+      }
+      return n
+    },
+    listMoneyCategories: async () => s.categories,
+    async saveMoneyCategories(rows) {
+      for (const r of rows) {
+        const prev = s.categories.find((c) => c.id === r.id)
+        const row: MoneyCategoryRow = {
+          ...(prev ?? { user_id: USER, kind: 'expense', budget: null, position: 100, hidden: false, custom: false }), ...r, updated_at: now(),
+        }
+        s.categories = [...s.categories.filter((c) => c !== prev), row]
+      }
+    },
+    async deleteMoneyCategory(cid) {
+      s.categories = s.categories.filter((c) => c.id !== cid)
+    },
+    listRecurring: async () => [...s.recurring].sort((a, b) => a.day_of_month - b.day_of_month),
+    async saveRecurring(r) {
+      const prev = r.id ? s.recurring.find((x) => x.id === r.id) : undefined
+      const d = new Date()
+      const row: RecurringPayment = {
+        ...(prev ?? { id: id(), user_id: USER, active: true, created_at: now(), starts_on: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01` }),
+        ...r,
+      } as RecurringPayment
+      s.recurring = [...s.recurring.filter((x) => x !== prev), row]
+      return row
+    },
+    async deleteRecurring(rid) {
+      s.recurring = s.recurring.filter((x) => x.id !== rid)
     },
     async updatePayment(pid, patch) {
       const prev = s.payments.find((p) => p.id === pid)
@@ -246,7 +285,7 @@ export function memorySource(state: MemoryState = emptyState()): DataSource {
         && Math.abs(Date.parse(p.paid_at) - c.at.getTime()) <= 120_000)
       s.payments = [...s.payments, {
         id: id(), user_id: USER, source: 'auto', amount_raw: c.amountRaw, amount_nok: c.amountNok, merchant: c.merchant, card: c.card,
-        paid_at: c.at.toISOString(), category: null, chain_id: null,
+        paid_at: c.at.toISOString(), category: null, chain_id: null, kind: 'expense',
         status: c.amountNok == null || twin ? 'review' : 'new', flag: c.amountNok == null ? 'amount' : twin ? 'duplicate' : null,
         note: null, receipt_id: null, token_id: key.id, dedupe_key: dedupe, created_at: at.toISOString(),
       }]
@@ -258,7 +297,7 @@ export function memorySource(state: MemoryState = emptyState()): DataSource {
       prices: s.prices, flatmates: s.flatmates, line_shares: s.shares, user_settings: [s.settings], loyalty_settings: s.loyalty,
       home_state: [{ user_id: USER, state: s.home }],
       // Le chiavi dei dispositivi mai nel backup.
-      payments: s.payments, merchant_rules: s.rules,
+      payments: s.payments, merchant_rules: s.rules, money_categories: s.categories, recurring_payments: s.recurring,
     }) as unknown as BackupTables,
     async importAll(t) {
       let n = 0
@@ -281,6 +320,8 @@ export function memorySource(state: MemoryState = emptyState()): DataSource {
       s.loyalty = merge(s.loyalty, t.loyalty_settings, (x) => x.program)
       s.payments = merge(s.payments, t.payments, byId)
       s.rules = merge(s.rules, t.merchant_rules, (x) => x.merchant_key)
+      s.categories = merge(s.categories, t.money_categories, (x) => x.id)
+      s.recurring = merge(s.recurring, t.recurring_payments, byId)
       const home = t.home_state?.[0] as { state?: Partial<HomeState> } | undefined
       if (home?.state) { s.home = { ...s.home, ...home.state }; n++ }
       if (t.user_settings?.[0]) { s.settings = { ...(t.user_settings[0] as unknown as UserSettings), user_id: USER }; n++ }
